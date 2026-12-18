@@ -2,6 +2,15 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.10.2 - 2026-12-18
+
+- **Support or separate part is the user's choice** (`print-design` skill, new section; `gate` skill): a functional
+  face (bearing seat or stop, datum or mating face, hook, snap) that needs a support is shown to the user as A support /
+  B separate part / C shape change, each with a picture; the agent never picks. Every overhang, long_bridge,
+  shallow_ridge, slicer_bridge and slicer_support finding carries a `choice` line that says so (`rules/overhang.json`
+  `user_choice`; printed by `gate.py overhang`). Round holes stay teardrops without a choice. Test:
+  `test_a_face_that_may_be_functional_offers_the_user_a_choice`.
+
 ## 0.10.1 - 2026-11-25
 
 - **thinwall: a wall modelled at the limit passes** (`rules/thinwall.json` `sampling.tolerance_mm` 0.005, the

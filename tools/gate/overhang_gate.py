@@ -130,6 +130,8 @@ def check(root, names, as_json=False):
             print('%s  %-15s %s%s\n      fix: %s' % (f['part'], f['code'], f['measured'],
                                                    ('  at (%s)' % ', '.join('%.1f' % x for x in f['at'])) if f.get('at') else '',
                                                    (f.get('redesign') or {}).get('text') or f['fix']))
+            if f.get('choice'):
+                print('      choice: %s' % f['choice'])
         for part, fs in sorted(alw.items()):
             print('%s  allowed: %d heat-set pocket ceiling(s), %.1f mm2' % (part, len(fs), sum(f['area_mm2'] for f in fs)))
         for f in res['excepted']:

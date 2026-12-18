@@ -23,6 +23,30 @@ Every shape you design is meant to print well without supports, unless the user 
 
 On custom parts a 45° slope almost never matters to the function, but it does improve the print. So 45° wins unless the user chooses otherwise.
 
+## Support or separate part: the user's choice
+
+A small separate printed part (a seat ring, a spacer, a shim) is not automatically better than a support, and a
+support is not automatically worse. When a **functional** face (a bearing seat or stop, a datum or mating face, a hook,
+a snap) does not print without a support, you do not choose. Show the user, side by side:
+
+- **A, a support:** the part as it is, a slice picture with the support marked, its size, how it comes off and what
+  the face will look like. If chosen: a named exception with the user's words (the `gate` skill).
+- **B, a separate part:** both parts in their print position, sizes, how it fastens, and how it is not forgotten in
+  assembly. Count it as a cost: one more part to print, store and fit.
+- **C, a change of shape** (a 45° cone, a chamfer, another print side) when there is one, with its price named
+  (for example: a bearing on a cone touches a narrow band and may settle).
+
+Add one line of recommendation; the choice is the user's. Gather all such places of one pass into one question with
+pictures, after the rest of the pass is done, and hold those parts back until the answer.
+
+Without asking, use only tricks that change neither the function nor the number of parts: a teardrop on a horizontal
+hole, a 45° chamfer on a face nothing touches, a sacrificial layer over a heat-set pocket, a 45° roof. A separate part
+or a support that is already there and was never chosen this way is shown with the same A / B / C pictures the next
+time its part changes.
+
+Why: in one project two bearing seats became loose thin rings, the agent's own pick to avoid a support; the owner
+removed them ("Я хочу щоб мені пропонували це explicitly, із фотками").
+
 ## Order of decisions
 
 1. **Print orientation first.** One flat bed face, nothing below it. Small features rise from the bed side, never mid-height on a wall.

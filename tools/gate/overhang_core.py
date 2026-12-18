@@ -376,7 +376,8 @@ def finding(r, rules):
             'slicer_support': 'Bambu Studio grows a support (a tree from the bed or the part) to %.1f mm above the bed, %.0f mm2 of contact, '
                               'where the gate sees no overhang' % (r['h'], r.get('contact_mm2', 0))}.get(r['code'], r['code'])
     return dict(r, measured=what, expected='no downward face steeper than %g deg from the vertical, bridges up to %g mm' % (
-        lim, val(rules, 'bridge_max_mm')), fix=rules['codes'][r['code']], redesign=redesign(r, rules))
+        lim, val(rules, 'bridge_max_mm')), fix=rules['codes'][r['code']], redesign=redesign(r, rules),
+        **({'choice': rules['user_choice']['text']} if r['code'] in (rules.get('user_choice') or {}).get('codes', ()) else {}))
 
 
 def _xyz(p):

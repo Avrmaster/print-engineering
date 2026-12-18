@@ -52,6 +52,11 @@
   "screw_seat": "a flat ring round a screw hole: the seat of the head; support there is allowed (the head closes it)",
   "slicer_support": "Bambu Studio supports a place the gate has no region for (a corner where a 45 deg face meets a wall at an angle, the top of an opening in an outer wall, a crumb support_remove_small_overhang = 0 keeps): one finding per tree, at its highest tip; reshape it, or a named exception with the reason"
  },
+ "user_choice": {
+  "codes": ["overhang", "long_bridge", "shallow_ridge", "slicer_bridge", "slicer_support"],
+  "text": "if this face carries a function (bearing seat or stop, datum or mating face, hook, snap), the user decides, not you: show side by side, each with a picture, A a support here (then a named exception with the user's words), B a separate part (both parts in their print position, how they fasten, how it is not forgotten in assembly), C the redesign above with its price (a cone touches the bearing on a narrow band, etc.); one line of recommendation; never pick yourself. A face nothing touches: just redesign",
+  "source": "owner 2026-12-18: two bearing seats had become loose printed rings, picked by the agent to avoid a support; \"Я хочу щоб мені пропонували це explicitly, із фотками\"; \"в плагіні має бути ... рішення людини\""
+ },
  "allowed": [
   "heatset_ceiling",
   "screw_seat"

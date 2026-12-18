@@ -205,6 +205,13 @@ class Redesign(unittest.TestCase):
         fillet = {'i': 2, 'type': 'torus', 'concave': False, 'area': 5.0, 'tris': [[0, 0, 0.8, 0.5, 0, -0.866, 3.0]]}
         self.assertEqual(self.kinds([fillet]), ['bottom_chamfer'])
 
+    def test_a_face_that_may_be_functional_offers_the_user_a_choice(self):
+        # owner 2026-12-18: support / separate part / shape change on a functional face is the user's decision
+        hole = {'i': 1, 'type': 'cylinder', 'axis': [1.0, 0.0, 0.0], 'concave': True, 'd': 4.0, 'area': 60.0, 'tris': hole_tris()}
+        f = oc.check([part([tilted(40.0)])], RULES)['findings'][0]
+        self.assertIn('the user decides', f['choice'])
+        self.assertNotIn('choice', oc.check([part([hole])], RULES)['findings'][0])   # a hole is a teardrop, no choice
+
     def test_a_bottom_rounding_within_two_layers_is_on_the_bed(self):
         fillet = {'i': 2, 'type': 'torus', 'concave': False, 'area': 5.0, 'tris': [[0, 0, 0.44, 0.5, 0, -0.866, 3.0]]}
         self.assertEqual(self.kinds([fillet]), [])

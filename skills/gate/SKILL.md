@@ -128,6 +128,14 @@ no finding left at the place, is a finding. Never add an exception yourself: lis
 redesign is impossible if it is. Every finding you put before the owner goes with a picture of its place:
 `tools/fusion/show_part.py PART --gate overhang` (see "Asking the engineer about a part" in the `fusion-modeling` skill).
 
+**A functional face is the user's choice** (`choice` on the finding, `rules/overhang.json` `user_choice`). When the
+face carries a function (bearing seat or stop, datum or mating face, hook, snap), do not pick between a support, a
+separate part and a shape change: show A a support there (slice picture with the support marked), B a separate part
+(both parts in their print position, fastening, how it is not forgotten in assembly), C the redesign with its price,
+one line of recommendation. All such places of one pass go in one bundle after the rest is done; the part waits. Only
+the user's answer becomes an exception (A) or a new part (B). Rule and its reason: the `print-design` skill,
+"Support or separate part".
+
 **The slicer's opinion** (`overhang-slice`): copies of the parts' `.3mf` projects are sliced with the Bambu Studio CLI in
 a temp folder (the originals are only read: safe while Bambu Studio is open), the tips of the support columns are read
 from the G-code per object and carried back into the model frame, and compared with the regions of the last
