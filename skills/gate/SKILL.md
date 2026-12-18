@@ -1,6 +1,6 @@
 ---
 name: gate
-description: The print gate - deterministic checks of Fusion parts before they are printed. Heat-set insert pockets, overhangs / supports (with a Bambu Studio slicer cross-check) and thin walls. Use before and after changing a printed part, when placing or fixing heat-set inserts or their pockets, when a part needs supports or its print side is in question, when a wall, a rib, a hole near an edge or a sliver may be too thin, when gate.py reports findings, and when adding a new gate to the plugin.
+description: The print gate - deterministic checks of Fusion parts before they are printed. Heat-set insert pockets, overhangs / supports (with a Bambu Studio slicer cross-check), thin walls and screw heads (counterbore, plastic under the head). Use before and after changing a printed part, when placing or fixing heat-set inserts or their pockets, when a part needs supports or its print side is in question, when a wall, a rib, a hole near an edge or a sliver may be too thin, when gate.py reports findings, and when adding a new gate to the plugin.
 ---
 
 # The print gate
@@ -39,6 +39,7 @@ python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py over
 python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py overhang-faces [PART ...]   # every bed face of the failing parts
 python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py check --gate thinwall [PART ...]
 python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py rules --gate thinwall
+python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py check --gate screw [PART ...]
 ```
 
 Run them from the project folder (or pass `--project DIR`). Exit 0: every checked part passes; 1: findings; 4: the gate
@@ -196,6 +197,24 @@ listed as accepted, not as a finding. Numbers can be overridden there too (`"thi
 Not covered: gaps that are too narrow (slits), walls between two parts, anything in a body outside `fusion/parts.json`.
 The independent audit (`tests/audit_thinwall/`: B-rep minimum distances between faces, no code of the gate) is run after
 any change of the gate.
+
+## The screw gate
+
+`check --gate screw` (2 s for one part, about 35 s for 300 screws): every body named like `M3x10 ISO 7380 ...` (one body,
+or a `head` and a `shank` body on one axis) is measured at its seat with `pointContainment`: the printed part under the
+head, the real seat (a seat with bridge steps included), the plastic under it, how high the part stands round the head.
+
+| Code | Means | Fix |
+|---|---|---|
+| `no_recess`, `head_proud` | no counterbore, or one that does not take the whole head | counterbore = head + 0.5: raise the part round the head, or sink the seat if 5.0 stays under it and the screw length fits |
+| `recess_short`, `recess_deep` | head top less than 0.5 or more than 2.0 below the surface | deepen it; or a longer standard screw with the seat raised by the same amount |
+| `thin_under_head` | less than 5.0 of plastic under the head | raise the seat or thicken the part |
+| `head_in_plastic`, `head_clash` | the head stands in plastic | cut the counterbore; delete the screw if it is a leftover |
+| `seat_off` | the screw is drawn off its real seat | move the screw body, check the length |
+
+A head on a washer may stand proud. `NOT CHECKED` lines name the screws that sit on a bought part, on a copy that is not
+in `fusion/parts.json`, on less than half a ring of plastic (a slot) or on the end of a sleeve: read them. A screw that is
+not modelled is not seen. The owner's exceptions: `{"screw": {"accept": [{"part", "near", "within_mm", "codes", "why"}]}}`.
 
 ## Adding a gate
 

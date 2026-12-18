@@ -2,7 +2,7 @@
 """Fusion -> STL -> Bambu through the gates: a part goes out only when it passes every gate the project requires. Fast
 by design: one Fusion call per gate and one per document (all parts meshed in it), one load and one save per .3mf.
 
-The gates run first, on the parts being exported (tools/gate/gate.py: heatset, overhang, thinwall); "slicer" runs after
+The gates run first, on the parts being exported (tools/gate/gate.py: heatset, overhang, thinwall, screw); "slicer" runs after
 the STLs are written: Bambu Studio slices only the plates of those parts with the new meshes (about 15-20 s a plate, so
 minutes for every part) and fails a part it still supports. A part that fails one of them is not exported: its STL and its .3mf mesh stay as they were, its findings are printed, and the exit code is 1.
 There is no switch to skip a gate: a finding is fixed in the model, or written down as a named exception with its reason
@@ -40,9 +40,9 @@ sys.path.insert(0, os.path.join(HERE, 'fusion')); sys.path.insert(0, os.path.joi
 import fusion_rpc  # noqa: E402
 
 BUDGET_S = 50
-GATES = ('heatset', 'overhang', 'thinwall', 'slicer')
-GEOMETRY = ('heatset', 'overhang', 'thinwall')                       # judged on the Fusion model, before the STLs
-GATE_ARGS = {'heatset': ['check'], 'overhang': ['overhang'], 'thinwall': ['check', '--gate', 'thinwall']}
+GATES = ('heatset', 'overhang', 'thinwall', 'screw', 'slicer')
+GEOMETRY = ('heatset', 'overhang', 'thinwall', 'screw')                       # judged on the Fusion model, before the STLs
+GATE_ARGS = {'heatset': ['check'], 'overhang': ['overhang'], 'thinwall': ['check', '--gate', 'thinwall'], 'screw': ['check', '--gate', 'screw']}
 
 
 def required_gates(root):

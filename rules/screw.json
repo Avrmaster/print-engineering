@@ -1,0 +1,77 @@
+{
+ "question": "Does every screw head have its seat: a counterbore that takes the whole head, enough plastic under it, nothing in its room?",
+ "why": "2026-12-18, Robot Arm V2: the J4 inner-ring clamp disc went out for print with its four M4 button heads standing 2.2 on a flat face; no gate looked at screws since the old screw_recess.py (M3 only, a report, never a gate) was archived on 2026-11-23.",
+ "screw_name": "M(?P<m>\\d)x(?P<len>\\d+) (?P<std>DIN 912|ISO 4762|ISO 7380|ISO 7049)",
+ "washer_name": "(?i)washer",
+ "heads": {
+  "source": "DIN 912 / ISO 4762 and ISO 7380-1 tables: d = largest head diameter, k = largest head height. A head that is not in the table counts as it is drawn.",
+  "DIN 912": {
+   "M3": {
+    "d": 5.5,
+    "k": 3.0
+   },
+   "M4": {
+    "d": 7.0,
+    "k": 4.0
+   },
+   "M5": {
+    "d": 8.5,
+    "k": 5.0
+   }
+  },
+  "ISO 4762": {
+   "M3": {
+    "d": 5.5,
+    "k": 3.0
+   },
+   "M4": {
+    "d": 7.0,
+    "k": 4.0
+   },
+   "M5": {
+    "d": 8.5,
+    "k": 5.0
+   }
+  },
+  "ISO 7380": {
+   "M3": {
+    "d": 5.7,
+    "k": 1.65
+   },
+   "M4": {
+    "d": 7.6,
+    "k": 2.2
+   },
+   "M5": {
+    "d": 9.5,
+    "k": 2.75
+   }
+  }
+ },
+ "limits": {
+  "recess_min": 0.5,
+  "recess_max": 2.0,
+  "recess_source": "owner's rule (Robot Arm DESIGN_RULES checklist 8): a counterbore is only the head + about 0.5..2 mm; never sink the head 1-2 cm, take the longer standard screw",
+  "under_min": 5.0,
+  "under_source": "owner's rule (DESIGN_RULES checklist 8 and section 4): at least 5 mm of plastic under an M3 head; the same number is used for M4 and M5",
+  "recess_on_washer": false,
+  "recess_on_washer_source": "owner 2026-10-12: a bearing clamp is a large washer with a button head and stands proud by design. Gate author's reading: every head on a washer is let through this one check; seat and plastic under it are still checked",
+  "tolerance": 0.05,
+  "seat_tolerance": 0.1,
+  "seat_far": 0.35,
+  "seat_source": "gate author's choice: a head drawn up to 0.35 above plastic is a drawing error (a seat with bridge steps moved by a layer), further away it rests on something else"
+ },
+ "probe": {
+  "angles": 16,
+  "half": 0.5,
+  "seat_share": 0.25,
+  "seat_look": 1.0,
+  "step": 0.25,
+  "under_max": 6.0,
+  "wall_max": 16.0,
+  "wall_out": 1.0,
+  "rim_out": 0.3,
+  "bridge_steps": 0.75,
+  "radial_clearance": 0.1
+ }
+}

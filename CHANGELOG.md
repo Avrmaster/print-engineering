@@ -2,6 +2,20 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.11.0 - 2026-12-18
+
+- **The screw gate** (`gate.py check --gate screw [PART ...]`, `rules/screw.json`): every modelled DIN 912 / ISO 4762 /
+  ISO 7380 / ISO 7049 screw is measured at its seat on the printed part under its head. Findings: `no_recess`,
+  `head_proud`, `recess_short`, `recess_deep` (head top 0.5..2.0 below the surface), `thin_under_head` (5.0),
+  `head_in_plastic`, `head_clash`, `seat_off` (the screw is drawn off its real seat). A head on a washer may stand
+  proud. Screws that cannot be judged are counted and named. An owner's exception is one place and one code
+  (`"screw": {"accept": [...]}`). Why: a clamp disc went out with four M4 heads standing 2.2 on a flat face; no gate
+  looked at screws.
+- **export**: `"screw"` is a gate `export.require` can name. **A project without an `export.require` list requires every
+  gate, so it now requires this one too.**
+- Tested: unit tests, a Fusion fixture with ten known screws, and 204 screws of a real project against an independent
+  read of the counterbore faces (no difference). Not checked: countersunk screws, the length of a screw, room for the key.
+
 ## 0.10.2 - 2026-12-18
 
 - **Support or separate part is the user's choice** (`print-design` skill, new section; `gate` skill): a functional
