@@ -20,10 +20,23 @@ def load(proj):
     z = zipfile.ZipFile(proj); infos = z.infolist(); files = {i.filename: z.read(i.filename) for i in infos}; z.close()
     return infos, files
 
+BAD_NAME_CHARS = '<>:/\\|?*"'
+
+def bad_names(files):
+    """Bambu Studio refuses a plate or object name with any of <>:/\\|?*" on open ("Invalid name"): refuse to write one."""
+    ms = files.get('Metadata/model_settings.config')
+    if not ms: return
+    import html
+    ms = ms.decode() if isinstance(ms, bytes) else ms
+    bad = [html.unescape(v) for v in re.findall(r'key="(?:plater_name|name)" value="([^"]*)"', ms)
+           if any(c in html.unescape(v) for c in BAD_NAME_CHARS)]
+    if bad: raise ValueError('names Bambu Studio refuses (no %s): %s' % (BAD_NAME_CHARS, '; '.join(bad)))
+
 def save(proj, files, order, compress=zipfile.ZIP_DEFLATED):
     """order: zip infos or names, written in that order.
     The print gate does not see the save (it was reset on 2026-11-23 and checks Fusion, not the .3mf). After the write
     the meshes go to the print ledger when a bambulab/ledger/ folder is above proj."""
+    bad_names(files)
     try: state = _before_save(proj, files)
     finally:
         del _SETTING_NOTES[:]      # asked for this save, not for the next one
