@@ -2,6 +2,10 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.11.3 - 2026-12-25
+
+- **print-design**: cable tie slots are straight passages. U and L tunnels that turn inside took no tie on an assembled arm.
+
 ## 0.11.2 - 2026-12-24
 
 - **overhang**: the box of a part in a turned occurrence is its precise one. The loose box made `overhang-slice` call a

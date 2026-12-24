@@ -131,6 +131,14 @@ Measured on M3×4×5 inserts (knurl Ø5.0, plain pilot band Ø4.2, length 4.0) i
 - **Every screw must be reachable.** A screw goes in along its axis and the hex key follows it: nothing printed may sit in that straight path, not even a thin ledge over the edge of a head seat. Run `tools/fusion/screw_access.py` `access(doc)` after every change near screws; each hit names the part and the distance from the head. A hit by a part mounted later is fine only when the assembly order says so; name it to the user.
 - Swapping a fastener for a shorter or longer one moves everything stacked on it by the difference: what sits on it rises or drops, and what sticks out changes length. Work it out and tell the user.
 
+## Cable tie slots
+
+A tie goes in straight. On an assembled arm no tie at all went into tunnels that turn inside: two mouths on one face joined under it (U), or a corner at an edge (L). Neither thin nor thick ties took the corner, with or without support in it.
+
+- One passage from face to face with no corner: through a wall or a lug, or at 45° through an edge. 3 × 5 mm takes ties up to 3.6 wide; keep 2.5 of plastic over it.
+- The tie needs room in line with both mouths **on the assembled machine**: 10 mm or more. Push a straight tie-sized box through the model both ways to check. Where a board closes the way, the tie goes in before the board; say so.
+- A tunnel nobody can see into must be free of support: look at the slice. Bambu supported a flat 5 mm ceiling with bridges allowed to 6; the 3 mm side as the ceiling, or 1 mm × 45° ceiling corners, prints free.
+
 ## Shafts, clamps and adjusters
 
 - **A small shaft or stem under torque or bending snaps along a layer line if it was printed standing up.** Strong filaments do not save it: the layer bond is the weak plane. Lay it flat so the layers run along it, or carry the load on a metal pin or a bought shaft.
