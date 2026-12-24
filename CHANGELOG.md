@@ -2,6 +2,11 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.11.2 - 2026-12-24
+
+- **overhang**: the box of a part in a turned occurrence is its precise one. The loose box made `overhang-slice` call a
+  fresh mesh stale, so a part standing at an angle in the assembly was never compared with the slicer.
+
 ## 0.11.1 - 2026-12-24
 
 - **The slicer gate slices the project as it is.** `gate/settings.json` `slicer_object_settings` used to be written into the

@@ -121,7 +121,9 @@ def _overhang_facts(body, spec, rules):
     down = _norm(spec['down'])
     lim = val(rules, 'limit_deg'); flat = val(rules, 'bridge_flat_deg')
     cos_keep = math.cos(math.radians(lim + 5))
-    bb = body.boundingBox
+    # boundingBox of a body in a turned occurrence is the turned box of the box (55.6 x 49.5 for a 46.1 x 23.4 part): the slicer
+    # step then took a fresh mesh for a stale one and never judged the part
+    bb = body.preciseBoundingBox
     lo, hi = _pmm(bb.minPoint), _pmm(bb.maxPoint)
     bed_h = min(-_dot([x, y, z], down) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2]))
     faces, normals = [], {}
