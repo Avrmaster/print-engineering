@@ -137,6 +137,8 @@ one line of recommendation. All such places of one pass go in one bundle after t
 the user's answer becomes an exception (A) or a new part (B). Rule and its reason: the `print-design` skill,
 "Support or separate part".
 
+**The slicer gate slices the project as it is** (0.11.1): no setting is put into the copy, except that every object is printable and the prime tower is off. `gate/settings.json` `overhang.slicer_object_settings` names what the objects of gated parts should carry; `add_plate.py` writes it to new objects, and a failing part whose object lacks it is named with it: set it in the `.3mf`, then run again. After moving or turning a part in Fusion run `overhang-slice` too: `ERROR ... stale mesh` is not a pass.
+
 **The slicer's opinion** (`overhang-slice`): copies of the parts' `.3mf` projects are sliced with the Bambu Studio CLI in
 a temp folder (the originals are only read: safe while Bambu Studio is open), the tips of the support columns are read
 from the G-code per object and carried back into the model frame, and compared with the regions of the last

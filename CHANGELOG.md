@@ -2,6 +2,14 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.11.1 - 2026-12-24
+
+- **The slicer gate slices the project as it is.** `gate/settings.json` `slicer_object_settings` used to be written into the
+  gate's copy only: a part whose object in the real `.3mf` lacked `support_remove_small_overhang` passed, and was printed with
+  support inside its cable tie tunnels. Nothing is put into the copy any more; when a part fails, the output names the
+  settings its object lacks. Objects of one name with different support settings are an error (only one is judged).
+- **`add_plate.py` gives new objects those settings** (`--set` wins).
+
 ## 0.11.0 - 2026-12-18
 
 - **The screw gate** (`gate.py check --gate screw [PART ...]`, `rules/screw.json`): every modelled DIN 912 / ISO 4762 /

@@ -81,6 +81,17 @@ def add_pauses(files, pid, heights, extruder, ps):
     lines = ''.join('<layer top_z="%s" type="1" extruder="%d" color="" extra="" gcode=%s/>\n' % (('%.3f' % z).rstrip('0').rstrip('.'), extruder, quoteattr(g)) for z in sorted(heights))
     files[p] = cg.replace('</custom_gcodes_per_layer>', '<plate>\n<plate_info id="%d"/>\n%s<mode value="MultiAsSingle"/>\n</plate>\n</custom_gcodes_per_layer>' % (pid, lines)).encode()
 
+def gated_settings(proj):
+    """The per-object settings a gated part carries (gate/settings.json "overhang"."slicer_object_settings", the nearest one
+    above proj): new objects get them, --set wins. The gate slices the project as it is, so an object without them fails."""
+    d = os.path.dirname(os.path.abspath(proj))
+    while True:
+        p = os.path.join(d, 'gate', 'settings.json')
+        if os.path.isfile(p):
+            return dict((json.load(open(p, encoding='utf-8')).get('overhang') or {}).get('slicer_object_settings') or {})
+        if os.path.dirname(d) == d: return {}
+        d = os.path.dirname(d)
+
 def add_plate(proj, pname, stl_dir, objs, settings=None, extruder=None, cols=None, at=None, pauses=None):
     infos, files = bambu3mf.load(proj); order = [i.filename for i in infos]
     ms = files['Metadata/model_settings.config'].decode(); m3 = files['3D/3dmodel.model'].decode(); rels = files['3D/_rels/3dmodel.model.rels'].decode()
@@ -93,7 +104,7 @@ def add_plate(proj, pname, stl_dir, objs, settings=None, extruder=None, cols=Non
     paths = [int(x) for x in re.findall(r'object_(\d+)\.model', m3)]; npath = max(paths) + 1
     idents = [int(i) for i in re.findall(r'identify_id" value="(\d+)"', ms)]; ident = max(idents + [100]) + 1
     if extruder is None: extruder = int(re.search(r'key="extruder" value="(\d+)"', ms).group(1))
-    pname = bambu3mf.bambu_name(pname); settings = settings or {}
+    pname = bambu3mf.bambu_name(pname); settings = {**gated_settings(proj), **(settings or {})}
     meshes = [bambu3mf.prep_object((bambu3mf.bambu_name(o[0]),) + tuple(o[1:]), stl_dir) for o in objs]
     names = [bambu3mf.bambu_name(o[0]) for o in objs]; sizes = [m[2] for m in meshes]
     pos = bambu3mf.plate_positions(sizes, {'cols': cols or math.ceil(math.sqrt(len(objs)) - 1e-9), 'gap': 6}, bed)

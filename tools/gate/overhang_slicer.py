@@ -3,7 +3,8 @@
 Each .3mf the parts go to (fusion/parts.json "3mf") is COPIED to a scratch folder and sliced there with the Bambu Studio
 CLI: only the plates that hold the named parts (seconds per plate), every plate when no part is named (minutes, so run
 that in the background). The original is only read: safe while Bambu Studio has it open.
-In the copy every object is printable (a part already printed is often switched off) and the prime tower is off.
+In the copy every object is printable (a part already printed is often switched off) and the prime tower is off; every other
+setting is the project's own, global and per object, so the slice is the one that gets printed.
 From the G-code, per object (its "start printing object" block, or the whole plate when it holds one object): the support
 line (mm of extrusion moves of the Support features) and the support's contact cells: the tops of the support columns,
 binned in cell_mm, that are as high as their neighbours (the tips under the part, not the slanted branches).
@@ -23,6 +24,7 @@ import bambu3mf  # noqa: E402
 
 SUPPORT = ('Support', 'Support interface', 'Support transition')
 NOT_PART = ('Brim', 'Skirt', 'Prime tower', 'Custom', 'Wipe tower') + SUPPORT
+SUPPORT_KEYS = ('enable_support', 'support_type', 'support_threshold_angle', 'support_remove_small_overhang', 'support_on_build_plate_only')
 _NUM = re.compile(r'([XYZE])(-?[\d.]+)')
 
 
@@ -101,6 +103,18 @@ def read_3mf(path):
     return out, {k: ps.get(k) for k in keys}
 
 
+def object_values(src, names, keys):
+    """{object name: [{key: value or None} per object of that name]}: what the .3mf really holds for its objects."""
+    cfg = zipfile.ZipFile(src).read('Metadata/model_settings.config').decode('utf-8', 'ignore')
+    out = {}
+    for m in re.finditer(r'<object id="(\d+)">(.*?)</object>', cfg, re.S):
+        head = m.group(2).split('<part')[0]
+        kv = dict(re.findall(r'<metadata key="([^"]*)" value="([^"]*)"', head))
+        if kv.get('name') in names:
+            out.setdefault(kv['name'], []).append({k: kv.get(k) for k in keys})
+    return out
+
+
 def slice_copy(src, out_dir, timeout=3600, plate=0, object_settings=None, prepare=None):
     """Slice a copy of src into out_dir: plate_<n>.gcode, sliced.3mf (its slice_info names the objects of each label).
     plate: 0 = every plate, n = that plate only (seconds instead of minutes on a big project)."""
@@ -121,7 +135,7 @@ def slice_copy(src, out_dir, timeout=3600, plate=0, object_settings=None, prepar
             zo.writestr(info, data)
     if prepare:
         prepare(copy)                                         # the meshes as Fusion has them now (the STLs on disk)
-    for name, kvs in (object_settings or {}).items():          # gate/settings.json overhang.slicer_object_settings
+    for name, kvs in (object_settings or {}).items():          # for trials only: the gate slices what the project holds
         bambu3mf.set_settings(copy, name, sorted(kvs.items()))
     r = subprocess.run([exe, '--slice', str(plate), '--outputdir', out_dir, '--export-3mf', 'sliced.3mf', copy], cwd=out_dir,
                        capture_output=True, text=True, timeout=timeout)
@@ -458,7 +472,10 @@ def run(root, names, keep=None):
             done = os.path.join(od, 'result.json')
             only = plates_of(src, {t['object'] for _, t in rows}) if names else []
             osx = (settings.get('overhang') or {}).get('slicer_object_settings') or {}
-            ob = {t['object']: osx for _, t in by_file_all.get(f, [])} if osx else None
+            # Never put settings into the copy: a slice of other settings than the project's proves nothing about the print
+            # (robotarm 2026-12-24: new parts lacked support_remove_small_overhang, the gate's copy had it, the printed tie
+            # tunnels came out full of support behind "all gates pass"). What the project lacks is named beside the findings.
+            held = object_values(src, {t['object'] for _, t in rows}, SUPPORT_KEYS)
             prep = fresh_meshes(root, pcfg.get('stl_dir', 'stl'), by_file_all.get(f, []))
             if keep and not only and os.path.exists(done) and os.path.getmtime(done) > os.path.getmtime(src) and \
                     json.load(open(done)).get('return_code', 1) == 0 and os.path.exists(os.path.join(od, 'sliced.3mf')):
@@ -466,9 +483,9 @@ def run(root, names, keep=None):
             elif only:
                 print('  plates %s only' % ', '.join(map(str, only)), flush=True)
                 for pl in only:
-                    slice_copy(src, os.path.join(od, 'p%d' % pl), plate=pl, object_settings=ob, prepare=prep)
+                    slice_copy(src, os.path.join(od, 'p%d' % pl), plate=pl, prepare=prep)
             else:
-                slice_copy(src, od, object_settings=ob, prepare=prep)
+                slice_copy(src, od, prepare=prep)
         except Exception as e:
             print('ERROR %s' % e); summary['projects'][f] = {'error': str(e)}; continue
         cp_ = os.path.join(os.path.join(od, 'p%d' % only[0]) if only else od, 'in.3mf')      # the copy as sliced (fresh meshes)
@@ -500,7 +517,11 @@ def run(root, names, keep=None):
             with open(rp, encoding='utf-8') as fh:
                 rec = json.load(fh)
             g, o3 = where.get(tcfg['object']), objs3.get(tcfg['object'])
-            if not g or not g['box'] or not o3 or not rec.get('box'):
+            copies = held.get(tcfg['object']) or [{}]
+            if any(c != copies[0] for c in copies):
+                rec['slicer'] = {'error': 'the %d objects %r in %s have different support settings (%s): only one of them is judged, give them the same' % (
+                    len(copies), tcfg['object'], f, '; '.join(sorted({', '.join('%s=%s' % kv for kv in sorted(c.items()) if kv[1] is not None) or 'none' for c in copies})))}
+            elif not g or not g['box'] or not o3 or not rec.get('box'):
                 rec['slicer'] = {'error': 'object %r not found in the slice of %s' % (tcfg['object'], f)}
             else:
                 fr = Frame(tcfg.get('face', '-z'), o3, rec['box'], g['box'])
@@ -516,6 +537,7 @@ def run(root, names, keep=None):
                                          blockers=len(bl),
                                          project=f, object=tcfg['object'], threshold_deg=thr, object_support=o3['support'],
                                          printable_in_project=o3['printable'],
+                                         settings_missing={k: v for k, v in sorted(osx.items()) if copies[0].get(k, settings3.get(k)) != v},
                                          sliced_at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
             sf = overhang_gate.slicer_findings(rec, merged)
             rec['findings'] = [f for f in rec['findings'] if f['code'] not in ('slicer_bridge', 'slicer_support')] + sf
@@ -530,6 +552,7 @@ def run(root, names, keep=None):
             summary['parts'][n]['slicer_only'] = len(s.get('slicer_only', []))
             summary['parts'][n]['slicer_bridge'] = len(s.get('bridge_findings') or [])
             summary['parts'][n]['slicer_support'] = len(s.get('support_findings') or [])
+            summary['parts'][n]['settings_missing'] = s.get('settings_missing') or {}
     summary['total_s'] = round(time.time() - t0, 1)
     sp = os.path.join(res_dir, '_slicer.json')
     out = summary
@@ -558,6 +581,9 @@ def run(root, names, keep=None):
             s['slicer_only'], ('; the slicer also supports ' + oa + ' the gate allows') if oa else '')
               + ('; %d slicer_bridge finding(s)' % s['slicer_bridge'] if s.get('slicer_bridge') else '')
               + ('; %d slicer_support finding(s)' % s['slicer_support'] if s.get('slicer_support') else ''))
+        if s.get('settings_missing') and (s.get('slicer_bridge') or s.get('slicer_support')):
+            print('    the object in the .3mf lacks %s (gate/settings.json overhang.slicer_object_settings): set it there first' % (
+                ', '.join('%s=%s' % kv for kv in sorted(s['settings_missing'].items()))))
     print('%d of %d parts: the slicer and the gate agree. %s' % (len(summary['parts']) - bad, len(summary['parts']),
                                                                 ('slices kept in ' + work) if keep else ''))
     if not keep:

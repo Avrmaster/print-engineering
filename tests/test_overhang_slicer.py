@@ -201,6 +201,20 @@ class Compare(unittest.TestCase):
         self.assertEqual(sl.plates_of(p, {'tongue'}), [9])
         self.assertEqual(sl.plates_of(p, {'tongue', 'base'}), [1, 9])
 
+    def test_the_settings_of_the_project_are_read_per_object(self):
+        import tempfile, zipfile, os
+        cfg = ('<config>\n<object id="5">\n<metadata key="name" value="clip"/>\n<metadata key="support_remove_small_overhang" value="1"/>\n<part id="1"><metadata key="name" value="x"/></part>\n</object>\n'
+               '<object id="7">\n<metadata key="name" value="clip"/>\n</object>\n</config>')
+        p = os.path.join(tempfile.mkdtemp(), 'p.3mf')
+        with zipfile.ZipFile(p, 'w') as z:
+            z.writestr('Metadata/model_settings.config', cfg)
+        k = 'support_remove_small_overhang'
+        self.assertEqual(sl.object_values(p, {'clip'}, (k,)), {'clip': [{k: '1'}, {k: None}]})
+
+    def test_the_gate_puts_no_settings_into_the_copy(self):
+        import inspect
+        self.assertNotIn('object_settings=', inspect.getsource(sl.run))
+
     def test_quiet_part_agrees(self):
         r = sl.compare([], [], {}, 1.0, 2.0, self.Ident(), 0.3, 30.0, True, 20.0, 0.0)
         self.assertTrue(r['agree'])
