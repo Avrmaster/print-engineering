@@ -92,6 +92,14 @@ class Ties(unittest.TestCase):
         self.assertEqual(codes(Part(BLOCK, (-5, 45, 6, 11, 10, 13)).slots(down=[0, -1.0, 0])), [])       # the same part printed on its side
         self.assertEqual(codes(Part(BLOCK, (10, 13, 6, 11, -5, 35)).slots()), [])                        # upright passage: no ceiling
 
+    def test_a_narrower_slot_the_tie_still_passes(self):
+        self.assertEqual(codes(Part(BLOCK, (-5, 45, 3, 6, 10, 14.3)).slots()), [])          # 4.3: the tie and 0.35 a side
+        self.assertEqual(codes(Part(BLOCK, (-5, 45, 3, 6, 10, 14.0)).slots()), ['slot_small'])
+
+    def test_the_strap_counts_only_where_the_slot_is_closed(self):
+        # a channel for the cable cuts the plastic beside one end of the slot away: there is no strap there to be thin
+        self.assertEqual(codes(Part(BLOCK, (-5, 45, 3, 6, 10, 15), (30, 45, -1, 3.5, -1, 31)).slots()), [])
+
     def test_a_thin_floor_on_another_part_cannot_tear(self):
         p = Part(BLOCK, (-5, 45, 1.5, 4.5, 10, 15))
         self.assertEqual(codes(p.slots({'arm': (0, 40, -10, 0, 0, 30)})), [])

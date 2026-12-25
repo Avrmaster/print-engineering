@@ -82,8 +82,12 @@ def find_slots(faces, inside, rules):
                 ok = [s for s in run if closed(s)]
                 if len(ok) * (a1 - a0) / 20 < S['min_len'] * 0.6:
                     continue
+                # the walls of this pair may be narrower than the passage (cut corners): its real size at the middle, when that is a slot's too
+                mid = t_at(org, (a, (ok[0] + ok[-1]) / 2)); up, lo_ = (_reach(inside, mid, [x * sg for x in c], h / 2 + S['roof_max'], 0.02) for sg in (1, -1))
+                if up and lo_ and (t0 if thin is c else w0) - e <= up + lo_ <= (t1 if thin is c else w1) + e:
+                    org = t_at(org, (c, (up - lo_) / 2)); t, w = (up + lo_, w) if thin is c else (t, up + lo_)
                 found.append({'c': t_at(org, (a, (ok[0] + ok[-1]) / 2)), 'a': a, 'thin': thin, 'wide': wide, 't': round(t, 2), 'w': round(w, 2),
-                              'half': (a1 - a0) / 2, 'lo': a0 - (ok[0] + ok[-1]) / 2, 'hi': a1 - (ok[0] + ok[-1]) / 2})
+                              'run': (ok[-1] - ok[0]) / 2, 'lo': a0 - (ok[0] + ok[-1]) / 2, 'hi': a1 - (ok[0] + ok[-1]) / 2})
     out = []
     for s in sorted(found, key=lambda s: -(s['hi'] - s['lo'])):      # each passage shows up once per pair of its walls
         same = False
@@ -124,7 +128,7 @@ def probe(slot, inside, others, rules, backed_by=None):
                 if hit is not None:
                     stop[side] = round(hit, 1)
                 else:
-                    end = slot['hi'] if side > 0 else -slot['lo']
+                    end = slot['hi'] if side > 0 else -slot['lo']; pts = [q for k, q in enumerate(pts) if k // 6 % 2 == 0 or k >= len(pts) - 6]     # every 1 mm: a bought board's body answers slowly
                     room[side] = {nm: round(pts[k][0] - end, 1) for nm, k in others([p for _, p in pts]).items()}
             free = {sd: min([T['free']] + list(r.values())) for sd, r in room.items()}
             if len(free) == 2:                                    # the roomier mouth is the one the tie goes in at
@@ -144,8 +148,8 @@ def probe(slot, inside, others, rules, backed_by=None):
     st, need = rules['probe']['strap_step'], rules['limits']['strap_min'] + 0.5; sides, backed = [], []
     for sg in (1, -1):
         d = [x * sg for x in slot['thin']]; top = 0.0
-        for f in (0.5, 0.3, 0.7):
-            p = t_at(slot['c'], (slot['a'], slot['lo'] + (slot['hi'] - slot['lo']) * f))
+        for f in (0.0, -0.8, 0.8):            # where it is closed: beyond that there is no strap
+            p = t_at(slot['c'], (slot['a'], slot['run'] * f))
             x0 = _reach(inside, t_at(p, (d, slot['t'] / 2 - 0.05)), d, rules['slot']['roof_max'], 0.05)
             if x0 is None:
                 continue
@@ -158,7 +162,7 @@ def probe(slot, inside, others, rules, backed_by=None):
                     m = (a + b) / 2; a, b = (m, b) if inside(t_at(q, (d, m))) else (a, m)
                 k = a
             top = max(top, k)
-        behind = top < rules['limits']['strap_min'] and (backed_by or others)([t_at(slot['c'], (slot['a'], (slot['lo'] + slot['hi']) / 2), (slot['wide'], w), (d, slot['t'] / 2 + top + g))
+        behind = top < rules['limits']['strap_min'] and (backed_by or others)([t_at(slot['c'], (slot['wide'], w), (d, slot['t'] / 2 + top + g))
                                                                 for g in (0.3, 0.6, 0.9) for w in (-1.0, 0.0, 1.0)])
         sides.append(round(top, 2)); backed.append(bool(behind))
     loose = [v for v, b in zip(sides, backed) if not b]
@@ -212,7 +216,7 @@ def judge(slots, rules, accept=(), not_a_slot=(), expect=None, parts=()):
             add('mouth_blocked', min(s['blocked'].values()), '%s: a straight tie meets %s' % (size, ', '.join('%s %.1f mm from the mouth' % kv for kv in sorted(s['blocked'].items()))),
                 '%.0f mm of straight room at the mouth the tie goes in, %.0f at the other, on the assembled machine' % (T['free'], T['free_exit']), 'move or turn the slot; where the tie really goes in before that part, the owner accepts this place')
         if s['t'] < L['thin_min'] - tol or s['w'] < L['wide_min'] - tol:
-            add('slot_small', s['t'], size, 'at least %.1f x %.1f' % (L['thin_min'], L['wide_min']), 'widen it, keeping %.1f of plastic over it' % L['strap_min'])
+            add('slot_small', s['t'], size, '%.1f x %.1f (at least %.1f wide)' % (L['thin_min'], L['wide_design'], L['wide_min']), 'widen it, keeping %.1f of plastic over it' % L['strap_min'])
         if s['strap'] is not None and s['strap'] < L['strap_min'] - tol:
             add('thin_strap', s['strap'], '%.2f of plastic over the %s' % (s['strap'], size), 'at least %.1f' % L['strap_min'], 'thicken the strap or move the slot in')
         if s.get('ceiling') is not None and s['ceiling'] > L['ceiling_max'] + L['ceiling_tolerance']:

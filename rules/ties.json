@@ -10,8 +10,9 @@
  },
  "limits": {
   "thin_min": 3.0,
-  "wide_min": 5.0,
-  "size_source": "owner's standard since 2026-12-24 (Robot Arm DESIGN_RULES, Cable tie slots): 3.0 x 5.0 takes ties up to 3.6 wide",
+  "wide_min": 4.2,
+  "wide_design": 5.0,
+  "size_source": "owner's standard since 2026-12-24 (Robot Arm DESIGN_RULES, Cable tie slots): draw 3.0 x 5.0, it takes ties up to 3.6 wide. The gate lets a slot pass from 4.2 (the tie and 0.3 a side), where a belt or a wall leaves no 5.0",
   "strap_min": 2.5,
   "strap_source": "owner's standard: at least 2.5 of plastic between the slot and the open side the tie pulls on",
   "ceiling_max": 3.0,

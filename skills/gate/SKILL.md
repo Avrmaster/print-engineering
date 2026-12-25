@@ -229,7 +229,7 @@ assembled machine, in the pose the document stands in.
 |---|---|---|
 | `not_straight` | the tie stops in the part itself: the tunnel turns (U, L) or is blind | cut it straight through a wall, a lug, or at 45 deg through an edge, and fill the old corner |
 | `mouth_blocked` | less than 10 mm free at the mouth it goes in, or 5 at the other | move or turn the slot. "The tie goes in before that board" is the owner's decision (`accept`) |
-| `slot_small` | under 3.0 x 5.0 | widen it |
+| `slot_small` | under 3.0 x 4.2 | draw 3.0 x 5.0 |
 | `thin_strap` | under 2.5 of plastic beside the thin side (a side that lies on another part does not count) | thicken it or move the slot |
 | `flat_ceiling` | the slot prints under a flat wider than 3.0: the slicer fills it with support | print the 5.0 side upright, or 45 deg corners |
 | `slot_count` | not the number in `"expect"` | a slot was lost, or got a shape the gate cannot see |

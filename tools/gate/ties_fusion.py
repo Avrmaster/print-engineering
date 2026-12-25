@@ -114,7 +114,7 @@ def job(JOB):
             return lo[0] <= q[0] <= hi[0] and lo[1] <= q[1] <= hi[1] and lo[2] <= q[2] <= hi[2] and has(P(q[0] / _CM, q[1] / _CM, q[2] / _CM)) == IN
         return inside
 
-    slots, errors, bodies, times = [], [], {}, {'around': round(time.time() - t_start, 1)}
+    t_a = time.time() - t_start; slots, errors, bodies, times = [], [], {}, {'around': round(t_a, 1)}
     for spec in JOB['parts']:
         try:
             b = _body(des, spec, by_comp)
@@ -124,6 +124,7 @@ def job(JOB):
         inside = tester(b, _box(b)); me = b.entityToken
         fs = _faces(b, rules); t1 = time.time(); found = find_slots(fs, inside, rules); times[spec['name']] = [round(t1 - t0, 1), round(time.time() - t1, 1), len(fs)]   # noqa: F821
         for s in found:
+            t2 = time.time()
             r = rules['tie']['free'] + max(s['hi'], -s['lo']) + 3
             near = [(n, tester(q, x)) for n, q, x in around if all(x[i] - r <= s['c'][i] <= x[i + 3] + r for i in range(3)) and q.entityToken != me]
 
@@ -141,6 +142,7 @@ def job(JOB):
             probe(s, inside, others, rules, behind)                                        # noqa: F821
             pts = [p for sd in (1, -1) for _, p in bar(s, rules, sd, 0.0, 0.0)]                                                      # noqa: F821
             dark = sorted(n for n, q, x in unseen if q.entityToken != me and all(x[i] - r <= s['c'][i] <= x[i + 3] + r for i in range(3)) and any(map(tester(q, x), pts)))
+            times['probes'] = times.get('probes', 0) + time.time() - t2
             slots.append({'hidden': dark, 'part': spec['name'], 'at': [round(x, 2) for x in s['c']], 'axis': [round(x, 4) + 0.0 for x in s['a']],
                           'thin': [round(x, 4) + 0.0 for x in s['thin']], 'wide': [round(x, 4) + 0.0 for x in s['wide']], 't': s['t'], 'w': s['w'],
                           'ends': [round(s['lo'], 2), round(s['hi'], 2)], 'strap': s['strap'], 'ceiling': ceiling(s, inside, spec.get('down')),   # noqa: F821

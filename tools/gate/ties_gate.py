@@ -66,6 +66,7 @@ def check(root, names, gate, as_json=False):
         codes[f['code']] = codes.get(f['code'], 0) + 1
     summary = dict(stamp, parts=len(todo), failed=failed, slots=res['slots'], findings=len(res['findings']), codes=codes, accepted=len(res['accepted']),
                    not_a_slot=len(res['not_a_slot']), errors=facts['errors'], fusion_s=round(t_fusion, 2),
+                   setup_s=facts['times'].get('around'), probes_s=round(facts['times'].get('probes', 0), 1),
                    slowest=sorted(((n, t) for n, t in facts['times'].items() if isinstance(t, list)), key=lambda q: -sum(q[1][:2]))[:8])
     with open(os.path.join(out_dir, '_last_run.json' if names else '_summary.json'), 'w', encoding='utf-8') as fh:
         json.dump(summary, fh, indent=1, ensure_ascii=False); fh.write('\n')

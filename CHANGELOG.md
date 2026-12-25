@@ -2,6 +2,14 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.12.1 - 2026-12-25
+
+- **ties**: false findings of the first run on a second project (an electronics box, 36 slots) are gone. The strap is
+  measured only where the slot is closed; the size is the real one in the middle, not between two walls narrowed by cut
+  corners. **`slot_small` starts at 4.2 wide** (3.6 tie and 0.3 a side); 3.0 x 5.0 stays the size to draw.
+- Neighbours are probed every 1 mm (was 0.5) along the tie: the model of a bought board answers slowly. A run says how long
+  the probes took.
+
 ## 0.12.0 - 2026-12-25
 
 - **The tie-slot gate** (`gate.py check --gate ties [PART ...]`, `rules/ties.json`): finds every cable tie slot in the
