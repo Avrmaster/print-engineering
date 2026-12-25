@@ -2,6 +2,11 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.11.4 - 2026-12-25
+
+- **fusion-modeling**: how to put the user's view back after a screenshot. The old advice (assign the saved camera) moved a perspective view 8 times
+  further away on every shot.
+
 ## 0.11.3 - 2026-12-25
 
 - **print-design**: cable tie slots are straight passages. U and L tunnels that turn inside took no tie on an assembled arm.

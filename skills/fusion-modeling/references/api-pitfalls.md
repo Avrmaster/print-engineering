@@ -72,6 +72,10 @@ Each of these cost real work. None raises a useful error at the moment it goes w
 - `commandDefinition.execute()` from an MCP script never starts the command.
 - Bodies visible in the API but not drawn: toggle their light bulbs off and on, then `activeViewport.refresh()`. After a base-feature edit, call `design.activateRootComponent()` if the model renders ghosted.
 - The first camera assignment after opening a document can ignore `viewExtents` and keep the old zoom. Assign the camera, take the image, and repeat once; use the second image.
+- **Never restore the user's view with `keep = viewport.camera` ... `viewport.camera = keep`.** For a perspective camera, after an orthographic
+  shot, Fusion works the eye distance out again and puts the eye 8 times further away on every restore (measured: 92, 734, 5875 cm), so the
+  model shrinks to a dot. Keep the numbers (camera type, eye, target, up vector, perspective angle; `getExtents` for an orthographic one),
+  write them into a fresh `viewport.camera` and assign it twice, then read the eye back and compare.
 - To make a reference unclickable, set `isSelectable = False` on the root occurrence too.
 
 ## Meshes
