@@ -2,6 +2,11 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.12.2 - 2026-12-25
+
+- **ties**: a slot with a pointed roof (walls 1.7, 45 deg sides) is found and measured to its ridge. Why: a project with
+  `max_bridge_length` 0 filled a slot with support even under a 1.0 wide flat.
+
 ## 0.12.1 - 2026-12-25
 
 - **ties**: false findings of the first run on a second project (an electronics box, 36 slots) are gone. The strap is

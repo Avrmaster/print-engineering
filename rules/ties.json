@@ -6,6 +6,7 @@
   "wide": [3.9, 7.0],
   "min_len": 1.5,
   "roof_max": 3.0,
+  "gable": 1.2,
   "source": "gate author's choice: a passage closed on four sides with this section counts as a tie slot. The band is wider than the standard slot so that the old 2.2 x 4.5 tunnels are found and judged. Anything else of that shape is named in the project's settings (not_a_slot)."
  },
  "limits": {
@@ -16,7 +17,7 @@
   "strap_min": 2.5,
   "strap_source": "owner's standard: at least 2.5 of plastic between the slot and the open side the tie pulls on",
   "ceiling_max": 3.0,
-  "ceiling_source": "Bambu Studio put support under a flat 5.0 wide slot ceiling although bridges to 6 are allowed (slices of 2026-12-25); 3.0 flat stayed empty",
+  "ceiling_source": "Bambu Studio put support under a flat 5.0 wide slot ceiling although bridges to 6 are allowed (slices of 2026-12-25); 3.0 flat stayed empty on the arm. In a project that supports every bridge (max_bridge_length 0) even a 1.0 flat, 12 long, was filled: there the roof goes to a point (walls 1.7, 45 deg sides, gable: how much higher than a flat slot such a roof may be)",
   "tolerance": 0.05,
   "ceiling_tolerance": 0.3
  },

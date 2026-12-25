@@ -84,7 +84,7 @@ def find_slots(faces, inside, rules):
                     continue
                 # the walls of this pair may be narrower than the passage (cut corners): its real size at the middle, when that is a slot's too
                 mid = t_at(org, (a, (ok[0] + ok[-1]) / 2)); up, lo_ = (_reach(inside, mid, [x * sg for x in c], h / 2 + S['roof_max'], 0.02) for sg in (1, -1))
-                if up and lo_ and (t0 if thin is c else w0) - e <= up + lo_ <= (t1 if thin is c else w1) + e:
+                if up and lo_ and (t0 if thin is c else w0) - e <= up + lo_ <= (t1 + S['gable'] if thin is c else w1) + e:
                     org = t_at(org, (c, (up - lo_) / 2)); t, w = (up + lo_, w) if thin is c else (t, up + lo_)
                 found.append({'c': t_at(org, (a, (ok[0] + ok[-1]) / 2)), 'a': a, 'thin': thin, 'wide': wide, 't': round(t, 2), 'w': round(w, 2),
                               'run': (ok[-1] - ok[0]) / 2, 'lo': a0 - (ok[0] + ok[-1]) / 2, 'hi': a1 - (ok[0] + ok[-1]) / 2})

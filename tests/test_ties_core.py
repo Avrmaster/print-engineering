@@ -56,6 +56,27 @@ class Part:
         return out
 
 
+class Gable(Part):
+    """5.0 wide along x at y 10, floor z 10, walls 1.7, 45 deg roof to a point at z 14.2."""
+    def __init__(self):
+        super().__init__((0, 12, 0, 20, 0, 30))
+
+    def inside(self, q):
+        h = q[2] - 10
+        return in_box(self.solid, q) and not (0 < h and abs(q[1] - 10) < 2.5 - max(0.0, h - 1.7))
+
+    def slots(self, near=(), down=DOWN, name='p'):
+        fs, x = faces(self.solid, 1), [1.0, 0.0, 0.0]
+        for n, a, b in (([0.0, 1.0, 0.0], (7.5, 10), (7.5, 11.7)), ([0.0, -1.0, 0.0], (12.5, 10), (12.5, 11.7)), ([0.0, 0.0, 1.0], (7.5, 10), (12.5, 10))):
+            fs.append({'n': n, 'pts': [[k, *q] for q in (a, b) for k in (0.0, 12.0)], 'dirs': [x]})
+        out = []
+        for s in tc.find_slots(fs, self.inside, RULES):
+            tc.probe(s, self.inside, lambda pts: {}, RULES)
+            out.append({'part': name, 'at': s['c'], 'axis': s['a'], 'thin': s['thin'], 'wide': s['wide'], 't': s['t'], 'w': s['w'], 'ends': [s['lo'], s['hi']],
+                        'strap': s['strap'], 'ceiling': tc.ceiling(s, self.inside, down), 'self': s['self'], 'blocked': s['blocked']})
+        return out
+
+
 BLOCK = (0, 40, 0, 20, 0, 30)
 GOOD = (-5, 45, 3, 6, 10, 15)            # 3 x 5 through the block along x, the 5 upright, 3.0 of plastic beside it
 
@@ -95,6 +116,9 @@ class Ties(unittest.TestCase):
     def test_a_narrower_slot_the_tie_still_passes(self):
         self.assertEqual(codes(Part(BLOCK, (-5, 45, 3, 6, 10, 14.3)).slots()), [])          # 4.3: the tie and 0.35 a side
         self.assertEqual(codes(Part(BLOCK, (-5, 45, 3, 6, 10, 14.0)).slots()), ['slot_small'])
+
+    def test_a_slot_with_a_pointed_roof(self):
+        s = Gable().slots(); self.assertEqual((len(s), codes(s)), (1, [])); self.assertGreater(s[0]['t'], 3.9)
 
     def test_the_strap_counts_only_where_the_slot_is_closed(self):
         # a channel for the cable cuts the plastic beside one end of the slot away: there is no strap there to be thin
