@@ -445,6 +445,25 @@ def compare(regions, info, tips, cell, near, frame, layer, threshold, support_on
             'bridge_findings': supported, 'support_findings': unplaced}
 
 
+def slot_support(root, name, rec, tips, fr, cell):
+    """Any support inside a cable tie slot, however small, is a finding: nobody gets it out of a 3 x 5 passage. The slots
+    come from the last tie-slot gate of the same body (gate.py check --gate ties)."""
+    p = os.path.join(root, 'gate', 'results', 'ties', name + '.json')
+    if not os.path.exists(p):
+        return
+    with open(p, encoding='utf-8') as fh:
+        ties = json.load(fh)
+    if not ties.get('slots') or ties.get('body') != rec.get('body'):
+        return
+    import ties_core
+    have = rec['slicer'].setdefault('support_findings', [])
+    for k, mm2 in ties_core.support_in(ties['slots'], tips, fr.to_model, cell).items():
+        at = ties['slots'][k]['at']
+        if not any(math.dist(at, f['at']) < 8 for f in have):
+            have.append({'code': 'slicer_support', 'at': at, 'box': [at, at], 'area_mm2': mm2, 'slope_deg': 0.0, 'h': round(fr.to_print(at)[2], 2),
+                         'contact_mm2': mm2, 'tips': 1, 'slot': True})
+
+
 # ---------------------------------------------------------------- the command
 def run(root, names, keep=None):
     import gate
@@ -539,6 +558,7 @@ def run(root, names, keep=None):
                                          printable_in_project=o3['printable'],
                                          settings_missing={k: v for k, v in sorted(osx.items()) if copies[0].get(k, settings3.get(k)) != v},
                                          sliced_at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
+                    slot_support(root, n, rec, tips, fr, cell)
             sf = overhang_gate.slicer_findings(rec, merged)
             rec['findings'] = [f for f in rec['findings'] if f['code'] not in ('slicer_bridge', 'slicer_support')] + sf
             rec['verdict'] = 'fail' if rec['findings'] else 'pass'

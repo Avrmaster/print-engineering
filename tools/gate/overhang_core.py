@@ -419,7 +419,7 @@ def redesign(r, rules):
         'face' if surf == 'plane' else surf or 'surface', _xyz(r['at']), 90 - r['slope_deg'], lim, lim)}
 
 
-def apply_exceptions(res, exceptions, near=2.0):
+def apply_exceptions(res, exceptions, near=2.0, parts=None):
     """Move each finding a project names in gate/settings.json "overhang": {"exceptions": [{"part", "at": [x, y, z] or
     "face": index, or "whole_part": true, "code" (optional), "reason"}]} from the findings to res["excepted"] (with its
     reason). "whole_part" covers every finding of the part (the owner calls the part itself an exception). An exception
@@ -451,7 +451,7 @@ def apply_exceptions(res, exceptions, near=2.0):
             continue
         res['excepted'].append(dict(f, exception=e['reason'].strip()))
     for k, e in enumerate(exceptions or []):
-        if not used[k]:
+        if not used[k] and (parts is None or e.get('part') in parts):              # a run on some parts says nothing about the others
             keep.append({'part': e.get('part'), 'code': 'exception_unused', 'at': e.get('at'), 'face': e.get('face'),
                          'measured': 'the exception in gate/settings.json matches no finding (fixed or moved?)', 'expected': 'only live exceptions',
                          'fix': 'remove it from gate/settings.json, or point it at the place again'})
@@ -473,4 +473,4 @@ def check(parts, rules, pockets_by_part=None):
         for x in r['regions']:
             (allowed if x['code'] in rules.get('allowed', ()) else findings).append(finding(x, rules))
     return apply_exceptions({'findings': findings, 'allowed': allowed, 'small': small, 'regions': regions, 'info': info},
-                            rules.get('exceptions') or [])
+                            rules.get('exceptions') or [], parts={p.get('name') for p in parts})

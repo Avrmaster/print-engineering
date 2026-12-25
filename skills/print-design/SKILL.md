@@ -136,7 +136,7 @@ Measured on M3×4×5 inserts (knurl Ø5.0, plain pilot band Ø4.2, length 4.0) i
 A tie goes in straight. On an assembled arm no tie at all went into tunnels that turn inside: two mouths on one face joined under it (U), or a corner at an edge (L). Neither thin nor thick ties took the corner, with or without support in it.
 
 - One passage from face to face with no corner: through a wall or a lug, or at 45° through an edge. 3 × 5 mm takes ties up to 3.6 wide; keep 2.5 of plastic over it.
-- The tie needs room in line with both mouths **on the assembled machine**: 10 mm or more. Push a straight tie-sized box through the model both ways to check. Where a board closes the way, the tie goes in before the board; say so.
+- The tie needs room in line with both mouths **on the assembled machine**: 10 mm or more. The `ties` gate pushes a straight tie-sized box through the model both ways (`gate.py check --gate ties`, skill `gate`). Where a board closes the way, the tie goes in before the board; say so.
 - A tunnel nobody can see into must be free of support: look at the slice. Bambu supported a flat 5 mm ceiling with bridges allowed to 6; the 3 mm side as the ceiling, or 1 mm × 45° ceiling corners, prints free.
 
 ## Shafts, clamps and adjusters

@@ -2,6 +2,19 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.12.0 - 2026-12-25
+
+- **The tie-slot gate** (`gate.py check --gate ties [PART ...]`, `rules/ties.json`): finds every cable tie slot in the
+  printed parts and pushes a straight 3.6 x 1.3 tie through it on the assembled machine. Findings: `not_straight` (a tunnel
+  that turns or is blind), `mouth_blocked`, `slot_small` (3.0 x 5.0), `thin_strap` (2.5), `flat_ceiling` (3.0), `slot_count`
+  (a slot was lost). Why: the tunnels of a whole arm turned inside and took no tie; no gate looked at tie slots.
+- **`overhang-slice`** reports any support inside a tie slot, however small.
+- **export**: `"ties"` is a gate `export.require` can name. **A project without an `export.require` list requires every
+  gate, so it now requires this one too.**
+- **overhang**: a run on some parts no longer calls the exceptions of the other parts unused.
+- Tested: unit tests, a Fusion fixture with eight known slots, and 28 slots of a real arm, where it found a slot
+  that faced a hidden board and one with 2.2 of plastic over it. Not checked: a real tie.
+
 ## 0.11.4 - 2026-12-25
 
 - **fusion-modeling**: how to put the user's view back after a screenshot. The old advice (assign the saved camera) moved a perspective view 8 times

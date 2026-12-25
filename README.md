@@ -82,7 +82,7 @@ The plugin connects Claude Code to Fusion's built-in MCP server, so every sessio
 | `fusion-export` | Checked STL export, stamped with the Fusion version, plus stale-part and thin-feature checks |
 | `bambu-project` | Builds and updates `.3mf` projects from code, keeping what you changed by hand |
 | `print-design` | Orientation, tolerances, inserts, test prints, and what to do with a flawed print |
-| `gate` | The print gate: deterministic checks of Fusion parts (heat-set pockets; overhangs / supports with a Bambu Studio cross-check; thin walls; screw heads and their seats) |
+| `gate` | The print gate: deterministic checks of Fusion parts (heat-set pockets; overhangs / supports with a Bambu Studio cross-check; thin walls; screw heads and their seats; cable tie slots) |
 | `print-ledger` | What was written into each `.3mf` and what is already printed, before a printed part's interface moves; the owner's words are committed word for word, and the optional reader of the slicer's job cache is off until the owner switches it on |
 | `fusion-cam` | CNC from Fusion Manufacture: stock that matches the part, helical holes, facing, GRBL-safe posting, `cam_refresh` and `nc_check` |
 | `cnc-station` | A laptop with gSender next to the machine, fed from the Mac: job pages with steps, sync, read-only GRBL queries |

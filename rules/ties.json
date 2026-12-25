@@ -1,0 +1,36 @@
+{
+ "question": "Does a cable tie go straight through every tie slot of the assembled machine, and does the slot print empty?",
+ "why": "2026-12-24, Robot Arm V2: the tie tunnels of the whole arm turned inside (U: two mouths on one face; L: a corner at an edge) and took no tie at all on the assembled arm, thin or thick; some were also printed full of support. Every gate had passed: none looked at tie slots.",
+ "slot": {
+  "thin": [1.6, 3.8],
+  "wide": [3.9, 7.0],
+  "min_len": 1.5,
+  "roof_max": 3.0,
+  "source": "gate author's choice: a passage closed on four sides with this section counts as a tie slot. The band is wider than the standard slot so that the old 2.2 x 4.5 tunnels are found and judged. Anything else of that shape is named in the project's settings (not_a_slot)."
+ },
+ "limits": {
+  "thin_min": 3.0,
+  "wide_min": 5.0,
+  "size_source": "owner's standard since 2026-12-24 (Robot Arm DESIGN_RULES, Cable tie slots): 3.0 x 5.0 takes ties up to 3.6 wide",
+  "strap_min": 2.5,
+  "strap_source": "owner's standard: at least 2.5 of plastic between the slot and the open side the tie pulls on",
+  "ceiling_max": 3.0,
+  "ceiling_source": "Bambu Studio put support under a flat 5.0 wide slot ceiling although bridges to 6 are allowed (slices of 2026-12-25); 3.0 flat stayed empty",
+  "tolerance": 0.05,
+  "ceiling_tolerance": 0.3
+ },
+ "tie": {
+  "thick": 1.3,
+  "wide": 3.6,
+  "free": 10.0,
+  "free_exit": 5.0,
+  "source": "a 3.6 mm cable tie. free: straight room in line with the mouth it is pushed in at. free_exit: how far the tip comes out of the other mouth before something may turn it aside. Gate author's numbers, not tried on a print"
+ },
+ "probe": {
+  "step": 0.5,
+  "strap_step": 0.1
+ },
+ "screw_name": "M\\dx\\d+ ",
+ "ignore_neighbours": "(?i)sleeve|cable|wire|hose|\\btie\\b",
+ "ignore_source": "the bundle the tie holds is flexible and lies in the tie's way by design"
+}

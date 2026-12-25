@@ -1,6 +1,6 @@
 ---
 name: gate
-description: The print gate - deterministic checks of Fusion parts before they are printed. Heat-set insert pockets, overhangs / supports (with a Bambu Studio slicer cross-check), thin walls and screw heads (counterbore, plastic under the head). Use before and after changing a printed part, when placing or fixing heat-set inserts or their pockets, when a part needs supports or its print side is in question, when a wall, a rib, a hole near an edge or a sliver may be too thin, when gate.py reports findings, and when adding a new gate to the plugin.
+description: The print gate - deterministic checks of Fusion parts before they are printed. Heat-set insert pockets, overhangs / supports (with a Bambu Studio slicer cross-check), thin walls, screw heads (counterbore, plastic under the head) and cable tie slots (a straight passage a tie really goes through). Use before and after changing a printed part, when placing or fixing heat-set inserts or their pockets, when a part needs supports or its print side is in question, when a wall, a rib, a hole near an edge or a sliver may be too thin, when gate.py reports findings, and when adding a new gate to the plugin.
 ---
 
 # The print gate
@@ -40,6 +40,7 @@ python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py over
 python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py check --gate thinwall [PART ...]
 python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py rules --gate thinwall
 python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py check --gate screw [PART ...]
+python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py check --gate ties [PART ...]
 ```
 
 Run them from the project folder (or pass `--project DIR`). Exit 0: every checked part passes; 1: findings; 4: the gate
@@ -217,6 +218,28 @@ head, the real seat (a seat with bridge steps included), the plastic under it, h
 A head on a washer may stand proud. `NOT CHECKED` lines name the screws that sit on a bought part, on a copy that is not
 in `fusion/parts.json`, on less than half a ring of plastic (a slot) or on the end of a sleeve: read them. A screw that is
 not modelled is not seen. The owner's exceptions: `{"screw": {"accept": [{"part", "near", "within_mm", "codes", "why"}]}}`.
+
+## The tie-slot gate
+
+`check --gate ties` (1-2 s for one part, about 45 s for 71 parts): every passage closed on four sides with a section of
+about 3 x 5 (from 1.6 x 3.9 to 3.8 x 7) is a cable tie slot. A straight tie, 3.6 x 1.3, is pushed through it on the
+assembled machine, in the pose the document stands in.
+
+| Code | Means | Fix |
+|---|---|---|
+| `not_straight` | the tie stops in the part itself: the tunnel turns (U, L) or is blind | cut it straight through a wall, a lug, or at 45 deg through an edge, and fill the old corner |
+| `mouth_blocked` | less than 10 mm free at the mouth it goes in, or 5 at the other | move or turn the slot. "The tie goes in before that board" is the owner's decision (`accept`) |
+| `slot_small` | under 3.0 x 5.0 | widen it |
+| `thin_strap` | under 2.5 of plastic beside the thin side (a side that lies on another part does not count) | thicken it or move the slot |
+| `flat_ceiling` | the slot prints under a flat wider than 3.0: the slicer fills it with support | print the 5.0 side upright, or 45 deg corners |
+| `slot_count` | not the number in `"expect"` | a slot was lost, or got a shape the gate cannot see |
+
+Settings: `{"ties": {"expect": {"part": 2}, "not_a_slot": [{"part", "near", "why"}], "accept": [{"part", "near",
+"within_mm", "codes", "why"}]}}`. After the first clean run write the number of slots of every part into `expect`: an
+open channel, or a section outside the band, is not seen. A passage with a screw in it is no slot. Hidden bodies are not
+in the way, but a `NOT CHECKED` line names them: a board somebody hid for a screenshot hid a blocked slot once.
+`overhang-slice` reads the slots of this gate and reports any support inside one, however small: run `ties` first.
+Not checked: other poses of a moving joint, a real tie.
 
 ## Adding a gate
 
