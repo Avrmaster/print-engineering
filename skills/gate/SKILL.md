@@ -41,6 +41,7 @@ python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py chec
 python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py rules --gate thinwall
 python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py check --gate screw [PART ...]
 python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py check --gate ties [PART ...]
+python3 ~/.claude/plugins/marketplaces/print-engineering/tools/gate/gate.py assembly [STEP ...]        # does the machine go together, tools included: the build-book skill
 ```
 
 Run them from the project folder (or pass `--project DIR`). Exit 0: every checked part passes; 1: findings; 4: the gate

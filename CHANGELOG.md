@@ -2,6 +2,20 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.13.0 - 2026-12-29
+
+- **The assembly gate** (`gate.py assembly [STEP ...]`, `rules/assembly.json`, `tools/assembly/`): plays an assembly instruction on the
+  real meshes, step by step, and asks of every part whether it has a way in, of every screw whether it and a real tool reach its
+  hole, of every insert whether a soldering iron does. Tools in order: power driver, hand hex driver, ball end, L key; anything
+  but the power driver is a finding until it is accepted by name. `built` steps are told, not failed. Why: six gates passed on
+  every part of an arm, and at the bench cheeks were screwed on before the piece between them, and a gear stood in front of a lock screw.
+- **The build book** (`gate.py assembly-book`, new skill `build-book`): a one-file 3D instruction from the same steps; the parts move the way
+  the gate found free, the screws go in with their tool. It refuses to be written without a passing gate on the current model.
+- New input `assembly/steps.json` for a project without a book; a project with its own book hands over its own plan.
+- Needs `uv` (or a Python with numba, manifold3d, trimesh, scipy) for these two commands only; the other gates stay on the standard library.
+- Tested: 11 unit tests on box machines; Robot Arm V2 (115 steps, 349 screws, 25 s), where it found two orders that do not work, two that made screws hard to reach, and
+  caught a known-bad one; its tool heads, a second Fusion document (16 steps, 29 screws, 2 s). Not checked: a real build after it, a measured power driver.
+
 ## 0.12.2 - 2026-12-25
 
 - **ties**: a slot with a pointed roof (walls 1.7, 45 deg sides) is found and measured to its ridge. Why: a project with

@@ -10,6 +10,8 @@ The model only decides how to fix a finding, never how to find it.
     python3 <plugin>/tools/gate/gate.py rules [--project DIR]                 the rules in force here (plugin + settings)
     python3 <plugin>/tools/gate/gate.py overhang [PART ...]                   overhangs / supports (overhang_gate.py)
     python3 <plugin>/tools/gate/gate.py overhang-slice [PART ...]             the same against Bambu Studio slices (minutes)
+    python3 <plugin>/tools/gate/gate.py assembly [STEP ...] [--export]        does it go together, with real tools (asm_gate.py)
+    python3 <plugin>/tools/gate/gate.py assembly-book                         the picture instruction of the same steps (asm_book.py)
     python3 <plugin>/tools/gate/gate.py overhang-faces [PART ...]             every bed face of the failing parts: findings per face
 
 DIR: the current folder or the nearest one above it with fusion/parts.json (the parts and the Fusion document, as for
@@ -43,7 +45,7 @@ def plugin_version():
 def find_project(start):
     d = os.path.abspath(start)
     while True:
-        if os.path.isfile(os.path.join(d, 'fusion', 'parts.json')):
+        if os.path.isfile(os.path.join(d, 'fusion', 'parts.json')) or os.path.isfile(os.path.join(d, 'assembly', 'steps.json')):
             return d
         up = os.path.dirname(d)
         if up == d:
@@ -280,11 +282,18 @@ def fix_pockets(root, names, relief_wall=1.2, dry=False):
 
 def main():
     a = argparse.ArgumentParser(description='the print gate')
-    a.add_argument('cmd', choices=['check', 'rules', 'fix-inserts', 'fix-pockets', 'overhang', 'overhang-slice', 'overhang-faces']); a.add_argument('parts', nargs='*'); a.add_argument('--project')
-    a.add_argument('--json', action='store_true'); a.add_argument('--component'); a.add_argument('--dry-run', action='store_true')
+    a.add_argument('cmd', choices=['check', 'rules', 'fix-inserts', 'fix-pockets', 'overhang', 'overhang-slice', 'overhang-faces', 'assembly', 'assembly-book']); a.add_argument('parts', nargs='*'); a.add_argument('--project')
+    a.add_argument('--json', action='store_true'); a.add_argument('--export', action='store_true'); a.add_argument('--component'); a.add_argument('--dry-run', action='store_true')
     a.add_argument('--gate', choices=['heatset', 'thinwall', 'screw', 'ties'], default='heatset')
     a = a.parse_args()
     root = os.path.abspath(a.project) if a.project else find_project(os.getcwd())
+    if a.cmd.startswith('assembly'):                                 # the assembly gate and its book: tools/assembly
+        sys.path.insert(0, os.path.join(PLUGIN, 'tools', 'assembly'))
+        if a.cmd == 'assembly-book':
+            import asm_book
+            return asm_book.main(root, sys.modules[__name__])
+        import asm_gate
+        return asm_gate.check(root, a.parts, sys.modules[__name__], a.json, a.export)
     if a.gate == 'thinwall':
         import thinwall_gate
         if a.cmd == 'rules':

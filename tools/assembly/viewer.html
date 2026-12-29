@@ -1,0 +1,247 @@
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+// Living pictures (Oleksandr, 2026-10-29: "як в гаррі поттері"): every step on screen plays its own assembly — each new
+// part slides in along its own way in (gen_3d.py: the step's named direction, else a free path, the top first), the screws travel into their holes (turning), a pause, then back out; the camera sways a little.
+// Drag turns a picture, ⌘/Ctrl + wheel or a pinch zooms, ⟲ goes back. Data: 3d/book3d.json + book3d.b64.txt (gen_3d.py),
+// the very items the PNG was painted from and the camera it chose. One WebGL renderer draws every visible step into
+// that step's own 2D canvas. Shading repeats render_book.py: old = 0.82 + 0.18·|N·L| of grey, new = (0.42 + 0.58·|N·L|)·colour.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+THREE.ColorManagement.enabled = false;            // colours stay sRGB numbers, like the painter's arithmetic
+
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const boxes = [...document.querySelectorAll('.step-img')].map(el => {
+  const m = (el.querySelector('img')?.getAttribute('src') || '').match(/img\/(step-[a-z0-9-]+)\.png/);
+  return el.dataset.step ? { el, name: el.dataset.step } : m && { el, name: m[1] };
+}).filter(Boolean);
+let meta, bin, gl, loading;
+const geos = new Map(), edges = new Map();
+
+function load() {
+  const own = document.getElementById('book3d'), raw = document.getElementById('book3d-b64');   // a one-file book carries its data inside
+  return loading ||= Promise.all([own ? JSON.parse(own.textContent) : fetch('3d/book3d.json').then(r => r.json()), (raw ? Promise.resolve(raw.textContent) : fetch('3d/book3d.b64.txt').then(r => r.text()))
+    .then(t => { const s = atob(t.trim()), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; })])
+    .then(([j, b]) => { meta = j; bin = b; meta.byName = Object.fromEntries(meta.steps.map(s => [s.name, s])); });
+}
+function geometry(k) {
+  if (geos.has(k)) return geos.get(k);
+  const m = meta.meshes[k], q = new Int16Array(bin, m.v, m.nv * 3), p = new Float32Array(m.nv * 3);
+  for (let i = 0; i < p.length; i++) p[i] = (q[i] + 32768) * meta.scale[i % 3] + meta.org[i % 3];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setIndex(new THREE.BufferAttribute(m.i32 ? new Uint32Array(bin, m.i, m.ni) : new Uint16Array(bin, m.i, m.ni), 1));
+  g.computeBoundingBox(); geos.set(k, g); return g;
+}
+function edgeGeometry(k) {
+  if (!edges.has(k)) edges.set(k, new THREE.EdgesGeometry(geometry(k), 38));
+  return edges.get(k);
+}
+const lift = (c, f) => c.clone().lerp(new THREE.Color(1, 1, 1), f);
+function material(style, hex) {
+  const c = new THREE.Color(hex);
+  const [base, amb, dif] = style === 'old' ? [c, 0.82, 0.18] : [lift(c, 0.18), 0.42, 0.58];
+  return new THREE.MeshLambertMaterial({ color: base.clone().multiplyScalar(dif), emissive: base.clone().multiplyScalar(amb),
+    flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+}
+function renderer() {
+  if (gl !== undefined) return gl;
+  try {
+    gl = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    gl.setClearColor(0, 0); gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.setPixelRatio(1);
+  } catch (e) { gl = null; }
+  return gl;
+}
+
+function build(box) {                         // the scene of one step: old parts, the new group, each fastener on its own
+  const step = meta.byName[box.name], scene = new THREE.Scene();
+  const focus = new THREE.Box3(), all = new THREE.Box3(), movers = new Map();   // one group per way in (gen_3d.py)
+  focus.geos = []; all.geos = [];
+  const fasteners = [];
+  const mover = (s, mo) => {                    // way in: a straight slide s, or the way the assembly gate found (mo.w: points and turns, rest first)
+    const k = s.join(',') + '|' + JSON.stringify(mo?.w || '') + (mo?.l ? 'late' : '');
+    if (!movers.has(k)) { const g = new THREE.Group(); g.userData = { slide: new THREE.Vector3(...s), way: mo?.w && wayOf(mo.w, s), rank: mo?.o || 0, late: !!mo?.l }; scene.add(g); movers.set(k, g); }
+    const g = movers.get(k); g.userData.rank = Math.min(g.userData.rank, mo?.o || 0); return g;
+  };
+  for (const [k, style, hex, mo] of step.items) {
+    const g = geometry(k), mesh = new THREE.Mesh(g, material(style, hex));
+    const parts = [mesh];
+    if (style !== 'old') parts.push(new THREE.LineSegments(edgeGeometry(k), new THREE.LineBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(0.38) })));
+    all.union(g.boundingBox); all.geos.push(g);
+    if (step.view.focus !== 'new' || style !== 'old') { focus.union(g.boundingBox); focus.geos.push(g); }
+    if (mo && mo.m) {                           // a fastener turns about its own axis on the way in
+      const pivot = new THREE.Vector3(...mo.p), holder = new THREE.Group();
+      for (const o of parts) { o.position.copy(pivot).negate(); if (mo.x) o.position.sub(new THREE.Vector3(...mo.m)); holder.add(o); }
+      holder.position.copy(pivot); scene.add(holder);
+      fasteners.push({ holder, pivot, move: new THREE.Vector3(...mo.m), axis: new THREE.Vector3(...mo.a).normalize(),
+                       spin: mo.k === 'screw' || mo.k === 'wood', tool: mo.t, slide: new THREE.Vector3(...(mo.s || [0, 0, 0])) });
+    } else if (style === 'old') parts.forEach(o => scene.add(o));
+    else { const grp = mover(mo?.s || [0, 0, 1], mo); parts.forEach(o => grp.add(o)); }
+  }
+  if (focus.isEmpty()) { focus.copy(all); focus.geos = all.geos; }
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  const light = new THREE.DirectionalLight(0xffffff, Math.PI);   // |N·L| with L = view + 0.55 up + 0.25 right
+  light.position.set(0.25, 0.55, 1); cam.add(light); cam.add(light.target); scene.add(cam);
+  const every = [...movers.values()].sort((a, b) => a.userData.rank - b.userData.rank), late = every.filter(g => g.userData.late), ms = every.filter(g => !g.userData.late);
+  const driven = fasteners.filter(f => f.tool).sort((a, b) => a.tool.o - b.tool.o), rest = fasteners.length - driven.length;
+  const T = { gap: ms.length > 1 ? Math.min(0.9, 3.2 / (ms.length - 1)) : 0 };           // when what happens, in seconds
+  T.parts = 0.2 + 1.6 + T.gap * Math.max(0, ms.length - 1); T.small = T.parts + 0.4; T.screws = T.small + (rest && driven.length ? 0.9 : 0);
+  T.one = driven.length ? Math.max(0.45, Math.min(1.5, 7 / driven.length)) : 0; T.built = driven.length ? T.screws + T.one * driven.length : T.small + 1.8;
+  ms.forEach((g, i) => { g.userData.start = 0.2 + T.gap * i; }); late.forEach((g, i) => { g.userData.start = T.built + 0.3 + i * 1.2; });   // a part that covers the screws comes after them
+  T.back = T.built + (late.length ? 1.9 + 1.2 * (late.length - 1) : 0) + 1.2; T.loop = T.back + 2.0;
+  driven.forEach((f, i) => { f.from = T.screws + i * T.one; f.prev = driven[i - 1]; f.next = driven[i + 1]; });
+  box.tools = driven.length ? toolMeshes(scene, new Set(driven.map(f => f.tool.k)), meta.tools || {}) : {};
+  Object.assign(box, { step, scene, cam, T, driven, movers: every, fasteners, focus, all, t0: 0, touched: false });
+}
+
+// ---- the way in and the tool, both from the assembly gate of the print-engineering plugin (gate/results/assembly/steps.json) ----
+function wayOf(w, s) {                         // w = { p: [[x, y, z] | [x, y, z, 9 of the turn]], c: centre of the turns }; then straight out by s
+  const pts = [{ t: new THREE.Vector3(), q: new THREE.Quaternion() }];
+  for (const a of w.p) {
+    const q = new THREE.Quaternion();
+    if (a.length > 3) q.setFromRotationMatrix(new THREE.Matrix4().set(a[3], a[4], a[5], 0, a[6], a[7], a[8], 0, a[9], a[10], a[11], 0, 0, 0, 0, 1));
+    pts.push({ t: new THREE.Vector3(a[0], a[1], a[2]), q });
+  }
+  const last = pts[pts.length - 1]; pts.push({ t: last.t.clone().add(new THREE.Vector3(...s)), q: last.q.clone() });
+  let L = 0; for (let i = 0; i < pts.length; i++) { if (i) L += Math.max(pts[i].t.distanceTo(pts[i - 1].t), 6); pts[i].at = L; }
+  return { pts, L, c: new THREE.Vector3(...(w.c || [0, 0, 0])) };
+}
+function alongWay(g, w, out) {                 // out: 0 = home, 1 = away
+  const x = out * w.L; let i = 1; while (i < w.pts.length - 1 && w.pts[i].at < x) i++;
+  const a = w.pts[i - 1], b = w.pts[i], k = Math.min(1, Math.max(0, (x - a.at) / (b.at - a.at)));
+  g.quaternion.slerpQuaternions(a.q, b.q, k);
+  g.position.copy(w.c).add(new THREE.Vector3().lerpVectors(a.t, b.t, k)).sub(w.c.clone().applyQuaternion(g.quaternion));
+}
+function toolMeshes(scene, kinds, dims) {      // drawn along +Z from the head, see-through where it would hide the work
+  const out = {}, cyl = (g, r, z0, len, hex, op) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 28).rotateX(Math.PI / 2).translate(0, 0, z0 + len / 2),
+      new THREE.MeshLambertMaterial({ color: new THREE.Color(hex).multiplyScalar(0.5), emissive: new THREE.Color(hex).multiplyScalar(0.5), transparent: op < 1, opacity: op, depthWrite: op === 1 }));
+    g.add(m); return m; };
+  for (const k of kinds) {
+    const d = dims[k]; if (!d) continue;
+    const g = new THREE.Group(), turn = new THREE.Group(); g.add(turn); g.visible = false;
+    if (d.up) { cyl(turn, d.r, 0, d.up, '#59606b', 1); const arm = cyl(turn, d.r, 0, d.arm, '#59606b', 1); arm.rotation.y = Math.PI / 2; arm.position.z = d.up; }
+    else { let z = 0; d.seg.forEach(([r, len], i) => { const last = i === d.seg.length - 1; cyl(turn, r, z, len, last ? (k.startsWith('power') ? '#2f6fd0' : '#d98a1c') : '#59606b', last ? 0.34 : 1); z += len; }); }
+    g.userData = { turn, key: !!d.up }; scene.add(g); out[k] = g;
+  }
+  return out;
+}
+const UP = new THREE.Vector3(0, 0, 1), FAR = 90;
+function poseTools(box, t) {
+  for (const g of Object.values(box.tools)) g.visible = false;
+  const { T, driven } = box; if (!driven.length || t < T.screws - 0.5 || t > T.built + 0.5) return;
+  const i = Math.max(0, Math.min(driven.length - 1, Math.floor((t - T.screws) / T.one))), f = driven[i], g = box.tools[f.tool.k]; if (!g) return;
+  const d = new THREE.Vector3(...f.tool.d), head = x => new THREE.Vector3(...x.tool.p).addScaledVector(x.move, x.in - 1);
+  const x = (t - f.from) / T.one, same = f.prev && f.prev.tool.k === f.tool.k, P = head(f);
+  if (i === 0 && x < 0) P.addScaledVector(d, FAR * ease(-x * T.one / 0.5));                                  // comes in along its own axis
+  else if (x < 0.3 && f.prev) {                                                                            // on to the next head, lifted off
+    const k = ease(x / 0.3); if (same) P.lerpVectors(head(f.prev), P.clone(), k).addScaledVector(d, 26 * Math.sin(Math.PI * k)); else P.addScaledVector(d, FAR * (1 - k)); }
+  else if (i === driven.length - 1 && t > T.built) P.addScaledVector(d, FAR * ease((t - T.built) / 0.5));
+  g.visible = true; g.position.copy(P); g.quaternion.setFromUnitVectors(UP, d);
+  g.userData.turn.rotation.z = g.userData.key ? 0.6 * Math.sin(t * 7) : -Math.max(0, x - 0.3) * 14;
+}
+
+function frame(box) {                         // the PNG's camera: azimuth/elevation about +Z, what is new fills the frame
+  const { cam, focus, all, step } = box, view = step.view;
+  const a = THREE.MathUtils.degToRad(view.az), e = THREE.MathUtils.degToRad(view.el);
+  const back = new THREE.Vector3(Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e));
+  const c = focus.getCenter(new THREE.Vector3()), R = all.getSize(new THREE.Vector3()).length() * 2 + 10;
+  cam.up.set(0, 0, 1); cam.position.copy(c).addScaledVector(back, R); cam.lookAt(c); cam.updateMatrixWorld();
+  const m = cam.matrixWorldInverse.elements, lo = new THREE.Vector2(1e9, 1e9), hi = new THREE.Vector2(-1e9, -1e9);
+  for (const g of focus.geos) {                // the vertices themselves, like the painter's fit
+    const P = g.attributes.position.array;
+    for (let i = 0; i < P.length; i += 3) {
+      const x = m[0] * P[i] + m[4] * P[i + 1] + m[8] * P[i + 2] + m[12], y = m[1] * P[i] + m[5] * P[i + 1] + m[9] * P[i + 2] + m[13];
+      if (x < lo.x) lo.x = x; if (x > hi.x) hi.x = x; if (y < lo.y) lo.y = y; if (y > hi.y) hi.y = y;
+    }
+  }
+  const W = box.canvas.clientWidth || 1, H = box.canvas.clientHeight || 1, pad = view.room || 0.07;
+  const k = Math.max((hi.x - lo.x) / (1 - 2 * pad) / W, (hi.y - lo.y) / (1 - 2 * pad) / H);
+  const shift = new THREE.Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0).applyMatrix4(cam.matrixWorld).sub(c).projectOnPlane(back);
+  cam.position.add(shift); const t = c.clone().add(shift);
+  cam.left = -W * k / 2; cam.right = W * k / 2; cam.top = H * k / 2; cam.bottom = -H * k / 2;
+  cam.near = 0.1; cam.far = R * 4; cam.zoom = 1; cam.lookAt(t); cam.updateProjectionMatrix();
+  box.controls.target.copy(t); box.controls.update();
+  box.home = { pos: cam.position.clone(), target: t.clone(), back };
+}
+
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10);   // smootherstep: no jerk at either end
+function pose(box, time) {                     // parts in one after another, pause (= the picture), small things, screws with their tool, pause, all back out
+  const T = box.T, t = STILL ? T.back - 0.1 : (time - box.t0) % T.loop, back = ease((t - T.back) / 1.0), out = ease((t - T.back - 0.8) / 1.0);
+  const partIn = g => ease((t - g.userData.start) / 1.6) - out;
+  for (const g of box.movers) { const x = 1 - partIn(g); if (g.userData.way) alongWay(g, g.userData.way, x); else g.position.copy(g.userData.slide).multiplyScalar(x); }
+  const near = f => box.movers.find(g => g.userData.slide.distanceToSquared(f.slide) < 1e-3);
+  for (const f of box.fasteners) {             // hardware rides in with its part (never pops in), then goes home turning
+    f.in = (f.tool ? ease((t - f.from - 0.3 * T.one) / (0.7 * T.one)) : ease((t - T.small) / (box.driven.length ? 0.8 : 1.8))) - back;
+    const g = near(f), x = g ? 1 - partIn(g) : 0;
+    f.holder.position.copy(f.pivot).addScaledVector(f.slide, x).addScaledVector(f.move, f.in);
+    f.holder.quaternion.setFromAxisAngle(f.axis, f.spin ? f.in * Math.PI * 6 : 0);
+  }
+  if (!STILL) poseTools(box, t);
+  if (!STILL && !box.touched && box.home) {    // a slow sway around the picture's camera
+    const sway = THREE.MathUtils.degToRad(5) * Math.sin(2 * Math.PI * (time - box.t0) / 9);
+    const off = box.home.pos.clone().sub(box.home.target).applyAxisAngle(new THREE.Vector3(0, 0, 1), sway);
+    box.cam.position.copy(box.home.target).add(off); box.cam.lookAt(box.home.target);
+  }
+}
+
+function attach(box) {                         // the step's own canvas over its picture
+  const canvas = document.createElement('canvas'); canvas.className = 'v3d';
+  box.el.appendChild(canvas); box.canvas = canvas; box.ctx = canvas.getContext('2d');
+  box.controls = new OrbitControls(box.cam, canvas);
+  box.controls.addEventListener('start', () => { box.touched = true; });
+  const bar = document.createElement('div'); bar.className = 'v3d-bar';
+  bar.innerHTML = '<span>3D · drag to turn · ' + (TOUCH ? 'pinch to zoom' : '⌘/Ctrl + scroll to zoom') + '</span><button type="button" title="Back to the picture view">⟲ reset</button>';
+  bar.querySelector('button').onclick = () => { box.touched = false; frame(box); };
+  box.el.appendChild(bar);
+  box.el.classList.add('live');
+  sizeOf(box); frame(box);
+}
+function sizeOf(box) {
+  const dpr = Math.min(devicePixelRatio || 1, 2), r = box.el.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (box.canvas.width !== w || box.canvas.height !== h) { box.canvas.width = w; box.canvas.height = h; return true; }
+  return false;
+}
+// the wheel keeps scrolling the book; ⌘/Ctrl + wheel (and a trackpad pinch, which arrives as Ctrl + wheel) zooms
+document.addEventListener('wheel', e => { for (const b of boxes) if (b.controls) b.controls.enableZoom = e.ctrlKey || e.metaKey; },
+  { capture: true, passive: true });
+addEventListener('resize', () => { for (const b of boxes) if (b.canvas && sizeOf(b)) frame(b); });
+
+const visible = new Set();
+function tick(now) {
+  requestAnimationFrame(tick);
+  if (!visible.size) return;
+  const r = renderer(); if (!r) return;
+  let W = 1, H = 1;
+  for (const b of visible) { W = Math.max(W, b.canvas.width); H = Math.max(H, b.canvas.height); }
+  const cur = r.getSize(new THREE.Vector2());
+  if (cur.x < W || cur.y < H) r.setSize(Math.max(W, cur.x), Math.max(H, cur.y), false);
+  const full = r.getSize(new THREE.Vector2());
+  for (const b of visible) {
+    pose(b, now / 1000);
+    const { width: w, height: h } = b.canvas;
+    r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setScissorTest(true);
+    r.render(b.scene, b.cam);
+    b.ctx.clearRect(0, 0, w, h);
+    b.ctx.drawImage(r.domElement, 0, full.y - h, w, h, 0, 0, w, h);   // GL's origin is bottom-left
+  }
+}
+requestAnimationFrame(tick);
+
+const io = new IntersectionObserver(async es => {
+  for (const e of es) {
+    const box = boxes.find(b => b.el === e.target);
+    box.inView = e.isIntersecting;
+    if (!e.isIntersecting) { visible.delete(box); continue; }
+    try {
+      await load();
+      if (!meta.byName[box.name] || !renderer()) continue;
+      if (!box.scene) { build(box); attach(box); }
+      if (box.inView && !visible.has(box)) { box.t0 = performance.now() / 1000; visible.add(box); }   // (re)start on arrival
+    } catch (err) { console.error('3D view:', err); }
+  }
+}, { rootMargin: '0px' });   // the loop starts when the step is really on screen
+boxes.forEach(b => io.observe(b.el));
+</script>

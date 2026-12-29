@@ -1,0 +1,23 @@
+{
+ "question": "Can a person put the model together in the order of its instruction, with the tools they own?",
+ "why": "2026-12-29, Robot Arm V2: six gates passed on every part, and at the bench the wrist cheeks were already screwed on when the piece between them had to go in, an idler lock had a gear in front of it, and several screws took only an L key. Oleksandr: simulate the assembly, tool included, as a gate.",
+ "tools": {
+  "source": "bits: 1/4 in hex shank ISO 1173 (6.35 across flats, 7.3 over the corners), 50 mm and 100 mm bits; keys: ISO 2936 arm lengths. The body of the power driver is an assumption (D40): measure your own and put it into gate/settings.json",
+  "order": ["power", "power_long", "hand", "hand_ball", "l_long", "l_short"],
+  "names": {"power": "power driver, 50 mm bit", "power_long": "power driver, 100 mm bit", "hand": "hand hex driver, straight", "hand_ball": "hand hex driver, ball end, tilted", "l_long": "L key, long arm in the head", "l_short": "L key, short arm in the head"},
+  "good": ["power", "power_long"],
+  "power_body": {"r": 20.0, "len": 130.0},
+  "hand_handle": {"r": 11.0, "len": 90.0},
+  "bit": {"r_shank": 3.7, "tip_len": 15.0},
+  "hand_blade_len": 75.0,
+  "ball_tilt": 25,
+  "key_swing": 70,
+  "finger_r": 5.0,
+  "slack": 0.25,
+  "keys": {"1.5": [45, 14], "2": [50, 16], "2.5": [56, 18], "3": [63, 20], "4": [70, 25]},
+  "drive": {"socket M3": 2.5, "button M3": 2, "flat M3": 2, "socket M4": 3, "button M4": 2.5, "flat M4": 2.5, "socket M5": 4, "button M5": 3, "set M3": 1.5, "set M4": 2, "set M5": 2.5}
+ },
+ "heads": {"socket": [2.75, 3.0], "button": [2.85, 1.65], "flat": [3.0, 0.0], "countersunk": [3.7, 0.0], "set": [1.5, 0.0], "pan": [2.8, 2.4], "hex": [5.8, 4.0]},
+ "iron": {"slack": 0.6, "source": "a 60 W iron with an M3 insert tip: tip D5, barrel D6 for 40 mm, handle D22", "segments": [[2.3, 6.0], [3.0, 40.0], [11.0, 80.0]]},
+ "limits": {"part": 0.55, "belt": 2.2, "source": "part: how thick a strip of plastic may be in the way before it counts (press fits, facets of the meshes); belt: a soft belt climbs a pulley flange of this height"}
+}
