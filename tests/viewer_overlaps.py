@@ -32,7 +32,8 @@ def one(n):
                 Rr = np.linalg.inv(M[b]) @ M[a]
                 if np.allclose(Rr, E, atol=3e-3): continue
                 pairs += 1; d = p.deep(a, b, Rr)
-                if d > p.limit(a, b) + (0.25 if 'screw' in (S.B[a].kind, S.B[b].kind) else 0.05):      # a screw in its thread: the depth read off a large mesh scatters by 0.2 out[a, b] = max(d, out.get((a, b), 0))
+                # a screw in its thread: the depth read off a large mesh scatters by 0.2
+                if d > p.limit(a, b) + (0.25 if 'screw' in (S.B[a].kind, S.B[b].kind) else 0.05): out[a, b] = max(d, out.get((a, b), 0))
     return n, pairs, [(S.B[a].name, S.B[b].name, round(d, 2)) for (a, b), d in out.items()]
 
 
