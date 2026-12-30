@@ -50,6 +50,13 @@ if HERE:
     def codes(res): return sorted({f['code'] for s in res[1] for f in s['finds']} | {f['code'] for f in res[2]})
 
     class Build(unittest.TestCase):
+        def test_screw_length(self):
+            class B: pass
+            def length(name, L):
+                b = B(); b.name = name; b.rec = dict(axis=[0, 0, -1]); b.V = np.array([[0, 0, 0], [0, 0, L]], float); return asm_sim.wrong_length(b)
+            self.assertIsNone(length('M3x25 ISO 7380 #1', 26.65)); self.assertIsNone(length('M3x12 DIN 912', 15)); self.assertIsNone(length('M3x8 ISO 10642', 8)); self.assertIsNone(length('wood screw 4x30', 12))
+            self.assertIn('26.65', length('M3x25 ISO 7380 + nut, idler axle #1', 25.0))
+
         def test_goes_together(self):
             r = World().base().run([step('a', ['base'], ['lid'], ['M3x10'])]); self.assertEqual(codes(r), []); s = r[1][-1]
             self.assertEqual(s['screws'][0]['tool'], 'power'); self.assertEqual(s['parts'][0]['how'], 'straight')

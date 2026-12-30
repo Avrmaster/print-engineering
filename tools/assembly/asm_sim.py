@@ -1,5 +1,5 @@
 """Runs a plan through asm_core: who is in place at every step, what moves, what is screwed. See asm_gate.py for the plan format."""
-import collections, fnmatch, hashlib, json, multiprocessing as mp, os, time
+import collections, fnmatch, hashlib, json, multiprocessing as mp, os, re, time
 import numpy as np
 import asm_core as c
 
@@ -7,6 +7,18 @@ G = {}
 
 
 def match(name, pats): return any(fnmatch.fnmatchcase(name, p) or p == name for p in pats)
+
+
+HEAD_H = [(r'ISO 7380', 0.55), (r'DIN 912|ISO 4762', 1.0), (r'ISO 10642|DIN 7991|DIN 91[346]', 0.0)]      # head height over the thread size
+
+
+def wrong_length(b, tol=0.4):
+    """The name says M3x25, the body is another length: every room, thread and clash is then judged on a screw that does not exist.
+    Over all = the length in the name + the head (a countersunk head and a set screw are inside the length). None when it fits or the head is not known."""
+    m = re.search(r'\bM(\d+(?:\.\d)?)x(\d+(?:\.\d)?)', b.name); h = next((k for p, k in HEAD_H if re.search(p, b.name)), None)
+    if not m or h is None or b.rec.get('axis') is None: return None
+    z = b.V @ np.array(b.rec['axis'], float); got = float(z.max() - z.min()); want = float(m.group(2)) + h * float(m.group(1))
+    return None if abs(got - want) <= tol else 'drawn %.2f long over all, a real one is %.2f' % (got, want)
 
 
 class Sim:
@@ -94,6 +106,8 @@ class Sim:
             if old or new or hw: self.join_touching(list(old) + list(new) + hw)
         for b in self.B.values():
             if b.kind in ('part', 'belt') and b.id not in placed and not match(b.name, self.p.get('ignore', [])): finds.append(dict(step=None, code='part_in_no_step', part=b.id, what='in the model, in no step'))
+            short = wrong_length(b) if b.kind == 'screw' else None
+            if short: finds.append(dict(step=None, code='screw_length', part=b.id, what=short))
             if b.kind in ('screw', 'nut', 'washer', 'dowel') and b.id not in seen: finds.append(dict(step=None, code='hardware_in_no_step', part=b.id, what='in the model, in no step'))
         last = collections.Counter(self.root(x) for x in placed)
         if len(last) > 1:

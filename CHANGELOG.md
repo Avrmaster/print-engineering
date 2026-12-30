@@ -2,6 +2,11 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.14.3 - 2026-12-30
+
+- **Assembly gate: `screw_length`**: every screw body is measured against its name (length + head). An M3x25 ISO 7380 drawn 25.0 over all instead of 26.65
+  passed every gate and did not go into the real head.
+
 ## 0.14.2 - 2026-12-30
 
 - **The heat-set gate works out the room for the melt** (`relief_room`, `rules/heatset.json` `room_min_mm3` 6.0): the ring beside the D5.0 knurl over the

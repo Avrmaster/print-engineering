@@ -12,7 +12,7 @@ rules/assembly.json. Which plan: gate/settings.json
                  "built": [{"steps": ["glob"], "why": "..."}],            assembled already: its findings are told, they do not fail
                  "accept": [{"steps": ["glob"], "parts": ["glob"], "codes": ["tool_hand"], "why": "who decided it and why"}]}
 
-Findings: part_blocked, screw_blocked, tool_none, hardware_blocked, belt_blocked, iron_blocked, not_joined_yet, screw_early, part_in_no_step,
+Findings: part_blocked, screw_blocked, tool_none, hardware_blocked, belt_blocked, iron_blocked, not_joined_yet, screw_early, screw_length, part_in_no_step,
 hardware_in_no_step, left_on_bench = it does not go together like that. tool_hand / tool_ball / tool_l_key = it goes, but not with the power
 driver: change the order first, then the model, else accept it by name. Results: gate/results/assembly/_summary.json (+ steps.json: every
 way in, every tool; a book draws them). Exit 0 / 1 findings / 4 not run. A step is judged again only when something in it changed."""
@@ -21,7 +21,8 @@ import fnmatch, hashlib, json, os, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); PLUGIN = os.path.dirname(os.path.dirname(HERE))
 NEED = 'trimesh,scipy,networkx,numpy,numba,manifold3d'
 TOOL = {'hand': 'tool_hand', 'hand_ball': 'tool_ball', 'l_long': 'tool_l_key', 'l_short': 'tool_l_key'}
-FIX = {'play_overlap': 'the drawn motion is wrong, not the order: a bug of asm_play.py, or a way the gate let through',
+FIX = {'screw_length': 'draw the screw at its real length, then look at what its end meets',
+       'play_overlap': 'the drawn motion is wrong, not the order: a bug of asm_play.py, or a way the gate let through',
        'part_blocked': 'put the part in before what blocks it (move the step), or build it into a unit on the bench; else open the model on its way in',
        'screw_blocked': 'an earlier step for this screw, or free the room behind its head', 'tool_none': 'an earlier step for this screw, or free the room over its head, or turn the screw round',
        'tool_l_key': 'an earlier step (on the bench) usually frees the head; else accept it by name', 'tool_ball': 'an earlier step usually frees the head; else accept it by name', 'tool_hand': 'a slimmer bit, an earlier step; else accept it by name'}

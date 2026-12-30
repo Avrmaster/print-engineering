@@ -58,6 +58,7 @@ assumptions until the owner measured theirs: `gate/settings.json` `"assembly": {
 | `belt_blocked`, `hardware_blocked` | a belt, washer, nut or dowel cannot get in | an earlier step |
 | `iron_blocked` | the iron does not reach the insert | the insert from the other side; more room; a longer, thinner tip as a named exception |
 | `not_joined_yet`, `screw_early`, `floating_screws` | the order uses what is not there or not fastened | correct `on` / the order |
+| `screw_length` | the screw body is not as long as its name says (length + head) | draw it at its real length, then see what its end meets |
 | `part_in_no_step`, `hardware_in_no_step`, `left_on_bench` | forgotten | add it to a step |
 
 **Fix the instruction before the model.** Try the other order in a copy of the plan and compare the tools the screws get; a step moved to the
