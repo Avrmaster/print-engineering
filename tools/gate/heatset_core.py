@@ -221,37 +221,12 @@ def judge_pocket(kind, rest, through, tol, beyond=None):
     i = 0
     relief = rest[0] if rest and any(_is(rest[0]['d'], d, tol) for d in pk['relief']['d']) else None
     exp = fmt_expected(kind)
-    cone_rule = pk['relief'].get('cone')
-    extra = 0.0                                 # a cone relief: the part of the cone below the relief floor (lead-in)
     if relief is not None and relief.get('cone'):
         near, far = relief['cone']
-        if not cone_rule:
-            out.append(('relief_d', 'a cone D%.2f -> D%.2f x %.2f at the mouth' % (near, far, relief['len']), 'relief D%s x %.2f' % (
-                '/'.join('%.1f' % d for d in pk['relief']['d']), pk['relief']['depth']), 'cut the relief as a cylinder of the table'))
-        else:
-            want_len = (near - far) / 2 / math.tan(math.radians(cone_rule['angle_deg']))
-            if not _is(far, pk['lead_in']['d'], tol) or not _is(near, relief['d'], tol) or abs(relief['len'] - want_len) > tol['depth']:
-                out.append(('relief_cone', 'cone D%.2f -> D%.2f x %.2f at the mouth' % (near, far, relief['len']),
-                            'a %g deg cone from D%.2f to the lead-in D%.2f (%.2f long)' % (cone_rule['angle_deg'], near, pk['lead_in']['d'], want_len),
-                            'recut the relief as a %g deg countersink from the face down to the lead-in diameter' % cone_rule['angle_deg']))
-        if relief['len'] < pk['relief']['depth'] - tol['depth']:
-            out.append(('relief_depth', 'cone relief %.2f long' % relief['len'], 'at least %.2f (the insert top sits that deep)' % pk['relief']['depth'],
-                        'start the cone from a wider relief diameter of the table'))
-        extra = max(0.0, relief['len'] - pk['relief']['depth'])
-        i = 1
-        floor_depth = pk['relief']['depth']
-        lead = rest[i] if i < len(rest) else None
-        if lead is None or not _is(lead['d'], pk['lead_in']['d'], tol):
-            out.append(('lead_in_d', '%s below the cone' % ('D%.2f' % lead['d'] if lead and lead['d'] else 'nothing'),
-                        'lead-in D%.2f to %.2f below the relief floor' % (pk['lead_in']['d'], pk['lead_in']['depth']),
-                        'cut the D%.2f lead-in from the cone on' % pk['lead_in']['d']))
-            j = i
-        else:
-            j = i + 1
-            if abs(extra + lead['len'] - pk['lead_in']['depth']) > tol['depth']:
-                out.append(('lead_in_depth', 'lead-in D%.2f to %.2f below the relief floor (%.2f of it in the cone)' % (lead['d'], extra + lead['len'], extra),
-                            'depth %.2f' % pk['lead_in']['depth'], 'make the lead-in end %.2f below the relief floor' % pk['lead_in']['depth']))
-        return _judge_hole(pk, rest, i, j, through, tol, beyond, out, floor_depth, extra)
+        out.append(('relief_cone', 'a cone D%.2f -> D%.2f x %.2f at the mouth' % (near, far, relief['len']), 'relief D%s x %.2f, a cylinder' % (
+            '/'.join('%.1f' % d for d in pk['relief']['d']), pk['relief']['depth']),
+            'fill the cone and cut the widest cylinder of the table that fits: a cone leaves the melt no room, it stands proud of the face'))
+        return out, pk['relief']['depth']                       # the recut replaces the lead-in too: nothing below is judged
     if relief is None:
         if rest and rest[0]['d'] is not None and rest[0]['d'] > pk['lead_in']['d'] + tol['d']:
             out.append(('relief_d', 'D%.2f x %.2f at the mouth' % (rest[0]['d'], rest[0]['len']), 'relief D%s x %.2f' % (
@@ -285,11 +260,11 @@ def judge_pocket(kind, rest, through, tol, beyond=None):
         if abs(lead['len'] - pk['lead_in']['depth']) > tol['depth']:
             out.append(('lead_in_depth', 'lead-in D%.2f x %.2f' % (lead['d'], lead['len']), 'depth %.2f' % pk['lead_in']['depth'],
                         'make the lead-in %.2f deep' % pk['lead_in']['depth']))
-    return _judge_hole(pk, rest, i, j, through, tol, beyond, out, floor_depth, 0.0)
+    return _judge_hole(pk, rest, i, j, through, tol, beyond, out, floor_depth)
 
 
-def _judge_hole(pk, rest, i, j, through, tol, beyond, out, floor_depth, extra):
-    """The hole below the lead-in, and round walls down to the hole's depth. extra: the lead-in part inside a cone relief."""
+def _judge_hole(pk, rest, i, j, through, tol, beyond, out, floor_depth):
+    """The hole below the lead-in, and round walls down to the hole's depth."""
     need = pk['hole']['min_depth_below_relief']
     hole = rest[j] if j < len(rest) else None
     if hole is None:
@@ -300,7 +275,7 @@ def _judge_hole(pk, rest, i, j, through, tol, beyond, out, floor_depth, extra):
         out.append(('hole_d', 'D%.2f below the lead-in' % hole['d'] if hole['d'] else 'a cone below the lead-in', 'D%.2f' % pk['hole']['d'],
                     'recut the hole to D%.2f (a wider hole lets the insert spin, a narrower one bulges into its thread)' % pk['hole']['d']))
     else:
-        reach = extra + sum(p['len'] for p in rest[i:j + 1])           # from the relief floor to the end of the hole segment
+        reach = sum(p['len'] for p in rest[i:j + 1])           # from the relief floor to the end of the hole segment
         nxt = rest[j + 1] if j + 1 < len(rest) else None
         # short is fine only where the hole runs out of the part (through): the plastic and the screw tip leave that way
         free = nxt is None and through and not beyond

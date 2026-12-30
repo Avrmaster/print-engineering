@@ -133,27 +133,17 @@ class Pocket(unittest.TestCase):
         self.assertIn('washer seat, is not the relief', res['findings'][0]['measured'])
         self.assertIn('floor of the recess', res['findings'][0]['fix'])
 
-    def test_cone_relief_passes(self):
+    def test_cone_relief_is_a_finding(self):
+        """0.9.2 .. 0.14.0 let a 45 deg cone pass on a face down in print; the melt stood proud of it on the real part."""
         for d in (7.5, 6.5, 5.9):
             res = run(cone_pocket(relief_d=d), [golden_insert(10 - 0.54)])
-            self.assertEqual(codes(res), [], d)
-
-    def test_cone_relief_wrong_angle(self):
+            self.assertEqual(codes(res), ['relief_cone'], d)
+            self.assertIn('cylinder', res['findings'][0]['fix'])
         self.assertIn('relief_cone', codes(run(cone_pocket(angle=30.0), [golden_insert(10 - 0.54)])))
 
-    def test_cone_relief_short_lead_in(self):
-        self.assertIn('lead_in_depth', codes(run(cone_pocket(lead_end=1.0), [golden_insert(10 - 0.54)])))
-
-    def test_cone_relief_insert_flush_with_the_floor_plane(self):
-        self.assertIn('not_flush', codes(run(cone_pocket(), [golden_insert(10 - 1.05)])))
-
-    def test_cone_relief_without_the_rule(self):
-        rules = copy.deepcopy(RULES); del rules['kinds']['M3x4x5']['pocket']['relief']['cone']
-        groups = H.group_holes(cone_pocket(), TOL)
-        for g in groups:
-            g['open_lo'], g['open_hi'] = False, True
-        res = H.check([{'name': 'demo', 'groups': groups}], [golden_insert(10 - 0.54)], rules)
-        self.assertIn('relief_d', codes(res))
+    def test_cylinder_reliefs_of_the_table_pass(self):
+        for d in (7.5, 6.5, 5.9):
+            self.assertEqual(codes(run(pocket(relief=(d, 0.54)), [golden_insert(10 - 0.54)])), [], d)
 
     def test_countersunk_screw_hole_is_no_pocket(self):
         c = [cone(6.5, 3.4, 10 - 1.55, 10), cyl(3.4, 0.0, 10 - 1.55)]

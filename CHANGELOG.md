@@ -2,6 +2,13 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.14.1 - 2026-12-30
+
+- **A cone melt relief is a finding now** (`relief_cone`; `rules/heatset.json`): 0.9.2 allowed a 45 deg countersink as the relief on faces down in
+  print. On the printed part the melt still stood proud of the face. Room beside the D5.0 knurl: cone D5.9 2 mm3, D6.5 4.5; cylinder D5.9 4.2,
+  D6.5 7.3, D7.5 13.3; an insert pushes up 4-5. The relief is a cylinder everywhere again. A part that passed before can fail now: fill the cone,
+  cut the widest cylinder of the table that fits; the insert does not move.
+
 ## 0.14.0 - 2026-12-30
 
 - **The book shows only motion the gate has tried** (`tools/assembly/asm_play.py`): the gate now writes the whole motion of a step (`play` in its results)
