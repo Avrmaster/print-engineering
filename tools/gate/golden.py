@@ -171,7 +171,11 @@ def fix_pockets(JOB):
     for it in JOB['items']:
         M, u = it['mouth'], it['inward']
         pk = JOB['kind']['pocket']
-        depth = pk['relief']['depth'] + pk['hole']['min_depth_below_relief']
+        rd = it.get('relief_d')
+        if not rd:
+            rd = next((x for x in pk['relief']['d'] if _ring_inside(body, M, u, pk['relief']['depth'] / 2, x / 2 + JOB['relief_wall'])), pk['relief']['d'][-1])
+        rel = relief_depth(pk, rd)                                      # heatset_core
+        depth = rel + pk['hole']['min_depth_below_relief']
         plug = None
         for dd, s0, s1 in it['plug']:
             if s0 >= depth or dd is None:
@@ -195,13 +199,10 @@ def fix_pockets(JOB):
                     tbm.booleanOperation(plug, solid(c), adsk.fusion.BooleanTypes.IntersectionBooleanType)
             for c in [c for c in bores if axis_dist(c) > c['d'] / 2]:
                 tbm.booleanOperation(plug, solid(c), adsk.fusion.BooleanTypes.DifferenceBooleanType)
-        rd = it.get('relief_d')
-        if not rd:
-            rd = next((x for x in pk['relief']['d'] if _ring_inside(body, M, u, pk['relief']['depth'] / 2, x / 2 + JOB['relief_wall'])), pk['relief']['d'][-1])
-        cut = _cyl_world(tbm, M, u, -0.02, pk['relief']['depth'], rd)
-        tbm.booleanOperation(cut, _cyl_world(tbm, M, u, pk['relief']['depth'] - 0.01, pk['relief']['depth'] + pk['lead_in']['depth'], pk['lead_in']['d']),
+        cut = _cyl_world(tbm, M, u, -0.02, rel, rd)
+        tbm.booleanOperation(cut, _cyl_world(tbm, M, u, rel - 0.01, rel + pk['lead_in']['depth'], pk['lead_in']['d']),
                              adsk.fusion.BooleanTypes.UnionBooleanType)
-        tbm.booleanOperation(cut, _cyl_world(tbm, M, u, pk['relief']['depth'] + pk['lead_in']['depth'] - 0.01, depth, pk['hole']['d']),
+        tbm.booleanOperation(cut, _cyl_world(tbm, M, u, rel + pk['lead_in']['depth'] - 0.01, depth, pk['hole']['d']),
                              adsk.fusion.BooleanTypes.UnionBooleanType)
         if plug is not None and plug.volume > 1e-9:
             plugs.append(plug)

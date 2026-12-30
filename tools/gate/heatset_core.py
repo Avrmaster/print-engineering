@@ -215,6 +215,16 @@ def forced_pocket(prof, rules):
     return prof[i:], i
 
 
+def relief_depth(pk, d):
+    """The table's depth of a relief of diameter d."""
+    return next((v for k, v in pk['relief'].get('depth_by_d', {}).items() if abs(float(k) - d) <= 0.05), pk['relief']['depth'])
+
+
+def melt_room(kind, d, depth):
+    """mm3 beside the knurl, above the insert's top: where the plastic the insert pushes up has to go."""
+    return math.pi / 4 * (d * d - kind['golden']['knurl_d'] ** 2) * depth
+
+
 def judge_pocket(kind, rest, through, tol, beyond=None):
     """Problems of one pocket against its kind: [(code, measured, expected, fix)]."""
     pk, out = kind['pocket'], []
@@ -240,9 +250,13 @@ def judge_pocket(kind, rest, through, tol, beyond=None):
                             pk['relief']['d'][0], pk['relief']['depth'], '/'.join('%.1f' % d for d in pk['relief']['d'][1:]), pk['relief']['d'][0])))
     else:
         i = 1
-        if abs(relief['len'] - pk['relief']['depth']) > tol['depth']:
-            out.append(('relief_depth', 'relief D%.2f x %.2f' % (relief['d'], relief['len']), 'depth %.2f' % pk['relief']['depth'],
-                        'make the relief %.2f deep (whole layers of 0.18)' % pk['relief']['depth']))
+        want = relief_depth(pk, relief['d'])
+        room, least = melt_room(kind, relief['d'], relief['len']), pk['relief'].get('room_min_mm3', 0)
+        if room < least:
+            out.append(('relief_room', 'relief D%.2f x %.2f: %.1f mm3 beside the knurl' % (relief['d'], relief['len'], room), 'at least %.1f mm3' % least,
+                        'a wider relief of the table where the wall allows it, else this one %.2f deep; the insert goes down with the floor' % want))
+        elif abs(relief['len'] - want) > tol['depth']:
+            out.append(('relief_depth', 'relief D%.2f x %.2f' % (relief['d'], relief['len']), 'depth %.2f' % want, 'make the relief %.2f deep' % want))
     floor_depth = sum(p['len'] for p in rest[:i])            # from the pocket's mouth to the relief floor
     lead = rest[i] if i < len(rest) else None
     if lead is None or not _is(lead['d'], pk['lead_in']['d'], tol):

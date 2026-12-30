@@ -43,7 +43,7 @@ DOC = None
 HW_PREFIX = 'HW (ref)'
 INSERT_RE = r'^insert M3x'
 FEATURE = 'insert pocket sleeves'
-RELIEF_FALLBACK_D = (6.5, 5.9)          # where the full relief leaves too little wall (print-design, Heat-set inserts)
+RELIEF_FALLBACK_D = (6.5,)               # D5.9 needs 0.9 of depth (rules/heatset.json depth_by_d): gate.py fix-pockets cuts it; where the full relief leaves too little wall (print-design, Heat-set inserts)
 RELIEF_WALL = 2.45                        # mm of plastic kept beside a relief: the default of inserts.relief_wall_min in rules/registry/inserts.json
 PARAMS = None                             # {"inserts.wall_target": 4.0, ...}: the caller's thresholds (set by hand; the gate does not set it); None = the constants
 

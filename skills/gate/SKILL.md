@@ -52,7 +52,7 @@ about 3 s; `check --gate thinwall` about 15 s (6 s in Fusion, the rest judging o
 
 What it checks, from the B-rep of each printed body and every insert body in the document:
 
-1. **Every pocket has the profile of the table**, read from its mouth inwards: melt relief D7.5 (or D6.5, D5.9) x 0.54,
+1. **Every pocket has the profile of the table**, read from its mouth inwards: melt relief D7.5 (or D6.5) x 0.54 or D5.9 x 0.9, with 6 mm3 beside the knurl for the melt (`relief_room`),
    lead-in D4.4 x 1.5, hole D3.6 to 6.5 below the relief floor (or through). A wider recess at the mouth is skipped:
    the relief belongs in its floor. A counterbore for a screw (D6.5 then D3.4) is not a pocket.
    **The relief is a cylinder on every face, also the bed face.** A 45 deg cone was allowed there from 0.9.2 to 0.14.0; on the

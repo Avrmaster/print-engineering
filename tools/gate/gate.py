@@ -231,7 +231,7 @@ def fix_inserts(root, names, component=None, dry=False):
     return 0
 
 
-POCKET_CODES = ('relief_missing', 'relief_d', 'relief_depth', 'lead_in_missing', 'lead_in_d', 'lead_in_depth', 'hole_missing', 'hole_d',
+POCKET_CODES = ('relief_missing', 'relief_d', 'relief_cone', 'relief_room', 'relief_depth', 'lead_in_missing', 'lead_in_d', 'lead_in_depth', 'hole_missing', 'hole_d',
                 'hole_short', 'open_wall', 'not_round', 'not_a_pocket')
 
 

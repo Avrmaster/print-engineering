@@ -22,8 +22,8 @@
     "source": "decided 2026-11-23 from the table numbers (length 4.0, knurl D5.0, pilot band D4.2); the pilot length and the bore are drawn, not measured. The pilot band is the end that goes in first, so it points to the bottom of the pocket"
    },
    "pocket": {
-    "relief": {"d": [7.5, 6.5, 5.9], "depth": 0.54,
-     "about": "Always a cylinder, on every face. A 45 deg cone was allowed on faces down in print from 0.9.2 to 0.14.0 and is a finding now: the melt still stood proud of the face. Room round the D5.0 knurl above the insert top, which pushes up 4-5 mm3: cone D5.9 2 mm3, D6.5 4.5; cylinder D5.9 4.2, D6.5 7.3, D7.5 13.3. So take the widest that fits; D5.9 is the last resort. On the bed face the flat ring over the relief is 0.54 high and at most 1.55 wide: no support reaches it, and Bambu may warn about it.",
+    "relief": {"d": [7.5, 6.5, 5.9], "depth": 0.54, "depth_by_d": {"5.9": 0.9}, "room_min_mm3": 6.0,
+     "about": "Always a cylinder, on every face. A 45 deg cone was allowed on faces down in print from 0.9.2 to 0.14.0 and is a finding now: the melt still stood proud of the face. Room round the D5.0 knurl above the insert top, which pushes up 4-5 mm3: cone D5.9 2 mm3, D6.5 4.5; cylinder D5.9 4.2, D6.5 7.3, D7.5 13.3. So take the widest that fits; D5.9 is the last resort and goes 0.9 deep (6.9 mm3): 0.54 was too little (0.14.2). room_min_mm3: the gate works out the ring between the relief and the knurl over the relief's real depth. The 4-5 mm3 is an estimate and 6.0 a choice of the gate author above it, both to be checked on a coupon. On the bed face the flat ring over the relief is 0.54 high and at most 1.55 wide: no support reaches it, and Bambu may warn about it.",
      "source": "robotarm Wrist cheek, 2026-12-30 [U: 'конуси погано працюють, бо вони досі мають melt, що виходить за межі поверхні']"},
     "lead_in": {"d": 4.4, "depth": 1.5},
     "hole": {"d": 3.6, "min_depth_below_relief": 6.5}

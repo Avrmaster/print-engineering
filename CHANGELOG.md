@@ -2,6 +2,13 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.14.2 - 2026-12-30
+
+- **The heat-set gate works out the room for the melt** (`relief_room`, `rules/heatset.json` `room_min_mm3` 6.0): the ring beside the D5.0 knurl over the
+  relief's real depth. Until now it only compared the pocket with the table, so a table entry without room passed everywhere: the cone, and also
+  D5.9 x 0.54 (4.2 mm3; an insert pushes up 4-5). D5.9 goes 0.9 deep now (6.9 mm3), the insert goes down with the floor. **Parts with D5.9 x 0.54 fail
+  from this version on.** `fix-pockets` cuts the new depth. The 4-5 is an estimate, 6.0 a choice above it: not checked on a coupon yet.
+
 ## 0.14.1 - 2026-12-30
 
 - **A cone melt relief is a finding now** (`relief_cone`; `rules/heatset.json`): 0.9.2 allowed a 45 deg countersink as the relief on faces down in

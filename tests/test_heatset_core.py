@@ -76,10 +76,6 @@ class Pocket(unittest.TestCase):
         self.assertEqual(codes(res), [])
         self.assertEqual(res['counts'], {'inserts': 1, 'in_pockets': 1, 'pockets': 1, 'outside_printed_parts': 0})
 
-    def test_smaller_reliefs_pass(self):
-        for d in (6.5, 5.9):
-            self.assertEqual(codes(run(pocket(relief=(d, 0.54)), [golden_insert(10 - 0.54)])), [], d)
-
     def test_no_relief(self):
         res = run(pocket(relief=None), [golden_insert(10.0)])
         self.assertEqual(codes(res), ['relief_missing'])
@@ -142,8 +138,17 @@ class Pocket(unittest.TestCase):
         self.assertIn('relief_cone', codes(run(cone_pocket(angle=30.0), [golden_insert(10 - 0.54)])))
 
     def test_cylinder_reliefs_of_the_table_pass(self):
-        for d in (7.5, 6.5, 5.9):
-            self.assertEqual(codes(run(pocket(relief=(d, 0.54)), [golden_insert(10 - 0.54)])), [], d)
+        for d, h in ((7.5, 0.54), (6.5, 0.54), (5.9, 0.9)):
+            self.assertEqual(codes(run(pocket(relief=(d, h)), [golden_insert(10 - h)])), [], d)
+
+    def test_relief_without_room_for_the_melt(self):
+        """D5.9 x 0.54 has 4.2 mm3 beside the knurl, an insert pushes up 4-5: it passed until 0.14.1."""
+        res = run(pocket(relief=(5.9, 0.54)), [golden_insert(10 - 0.54)])
+        self.assertEqual(codes(res), ['relief_room']); self.assertIn('4.2 mm3', res['findings'][0]['measured'])
+        self.assertEqual(codes(run(pocket(relief=(7.5, 0.18)), [golden_insert(10 - 0.18)])), ['relief_room'])
+
+    def test_relief_too_deep(self):
+        self.assertEqual(codes(run(pocket(relief=(7.5, 0.9)), [golden_insert(10 - 0.9)])), ['relief_depth'])
 
     def test_countersunk_screw_hole_is_no_pocket(self):
         c = [cone(6.5, 3.4, 10 - 1.55, 10), cyl(3.4, 0.0, 10 - 1.55)]
