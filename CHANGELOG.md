@@ -2,6 +2,12 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.13.1 - 2026-12-30
+
+- **Build book pictures turn the right way**: a sideways drag turned the model about a lying axis, because the orbit controls took their axis
+  before the camera had Z up. Now sideways = about the vertical, up/down = tilt. Slower, the assembly waits while the picture is held, and on a
+  phone a vertical swipe scrolls the page again. Rebuild a book to get it.
+
 ## 0.13.0 - 2026-12-29
 
 - **The assembly gate** (`gate.py assembly [STEP ...]`, `rules/assembly.json`, `tools/assembly/`): plays an assembly instruction on the

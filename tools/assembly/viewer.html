@@ -189,10 +189,14 @@ function pose(box, time) {                     // parts in one after another, pa
 function attach(box) {                         // the step's own canvas over its picture
   const canvas = document.createElement('canvas'); canvas.className = 'v3d';
   box.el.appendChild(canvas); box.canvas = canvas; box.ctx = canvas.getContext('2d');
-  box.controls = new OrbitControls(box.cam, canvas);
-  box.controls.addEventListener('start', () => { box.touched = true; });
+  box.cam.up.set(0, 0, 1);                     // before the controls: they take their turning axis from it once, when made (else a sideways drag tips the arm)
+  box.controls = new OrbitControls(box.cam, canvas); box.controls.rotateSpeed = 0.6;   // the near side follows the hand
+  canvas.style.touchAction = 'pan-y';          // a finger up or down scrolls the book, sideways turns the picture
+  box.controls.addEventListener('start', () => { box.touched = box.held = true; canvas.style.cursor = 'grabbing'; });
+  box.controls.addEventListener('end', () => { box.held = false; canvas.style.cursor = 'grab'; });
+  canvas.style.cursor = 'grab';
   const bar = document.createElement('div'); bar.className = 'v3d-bar';
-  bar.innerHTML = '<span>3D · drag to turn · ' + (TOUCH ? 'pinch to zoom' : '⌘/Ctrl + scroll to zoom') + '</span><button type="button" title="Back to the picture view">⟲ reset</button>';
+  bar.innerHTML = '<span>3D · ' + (TOUCH ? 'swipe ↔ · pinch' : 'drag to turn · ' + '⌘/Ctrl + scroll to zoom') + '</span><button type="button" title="Back to the picture view">⟲ reset</button>';
   bar.querySelector('button').onclick = () => { box.touched = false; frame(box); };
   box.el.appendChild(bar);
   box.el.classList.add('live');
@@ -209,9 +213,9 @@ document.addEventListener('wheel', e => { for (const b of boxes) if (b.controls)
   { capture: true, passive: true });
 addEventListener('resize', () => { for (const b of boxes) if (b.canvas && sizeOf(b)) frame(b); });
 
-const visible = new Set();
+const visible = new Set(); let before = 0;
 function tick(now) {
-  requestAnimationFrame(tick);
+  requestAnimationFrame(tick); const dt = (now - before) / 1000; before = now;
   if (!visible.size) return;
   const r = renderer(); if (!r) return;
   let W = 1, H = 1;
@@ -220,6 +224,7 @@ function tick(now) {
   if (cur.x < W || cur.y < H) r.setSize(Math.max(W, cur.x), Math.max(H, cur.y), false);
   const full = r.getSize(new THREE.Vector2());
   for (const b of visible) {
+    if (b.held) b.t0 += dt;                    // the assembly waits while the picture is held
     pose(b, now / 1000);
     const { width: w, height: h } = b.canvas;
     r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setScissorTest(true);
