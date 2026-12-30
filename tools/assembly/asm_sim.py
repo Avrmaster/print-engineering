@@ -66,6 +66,10 @@ class Sim:
         """who stands and who moves in every step; and the bookkeeping findings (missing, twice, too early)"""
         jobs, finds, seen, placed = [], [], {}, {}
         for n, s in enumerate(self.p['steps']):
+            ins = [i for i in self.B if self.B[i].kind == 'insert' and (i in s['hw'] or (self.B[i].rec.get('host') in s['new'] and self.B[i].rec['host'] not in placed))]    # melted in before their part goes anywhere
+            if s.get('aside'):                                       # an option shown on a machine that stands otherwise: judged, not counted as built
+                own = lambda x: {x} | {i for i in self.B if self.B[i].kind == 'insert' and self.B[i].rec.get('host') == x}
+                jobs.append(dict(step=n, static=sorted(set().union(*map(own, s['old']))), groups=[sorted(own(x)) for x in s['new']] if s['old'] else [], first=[h for h in s['hw'] if self.B[h].kind != 'insert'], again=[], inserts=ins)); continue
             old, new, hw = s['old'], s['new'], [h for h in s['hw'] if self.B[h].kind != 'insert']
             sroots = {self.root(x) for x in old}; static = set().union(*[self.members[r] for r in sroots]) if sroots else set()
             if len(sroots) > 1:
@@ -86,7 +90,7 @@ class Sim:
                 if miss: finds.append(dict(step=s['name'], code='screw_early', part=h, what='its thread is not there yet: ' + ', '.join(self.B[(self.B[i].rec.get('host') or i)].name for i in miss)))
             for h in hw: seen.setdefault(h, s['name'])
             for x in old + new: placed.setdefault(x, s['name'])
-            jobs.append(dict(step=n, static=sorted(static - set(again)), groups=[sorted(g) for g in groups], first=first, again=again))
+            jobs.append(dict(step=n, static=sorted(static - set(again)), groups=[sorted(g) for g in groups], first=first, again=again, inserts=ins))
             if old or new or hw: self.join_touching(list(old) + list(new) + hw)
         for b in self.B.values():
             if b.kind in ('part', 'belt') and b.id not in placed and not match(b.name, self.p.get('ignore', [])): finds.append(dict(step=None, code='part_in_no_step', part=b.id, what='in the model, in no step'))
@@ -189,7 +193,7 @@ class Sim:
     def step(self, job):
         s = self.p['steps'][job['step']]; B = self.B; st = set(job['static']); groups = {('g', i): set(g) for i, g in enumerate(job['groups'])}
         fast = [h for h in job['first'] if B[h].kind == 'screw']; small = [h for h in job['first'] if B[h].kind in ('washer', 'nut', 'dowel', 'bearing')]
-        rec = dict(step=s['name'], parts=[], screws=[], finds=[]); add = lambda **k: rec['finds'].append(dict(step=s['name'], **k))
+        rec = dict(step=s['name'], parts=[], screws=[], finds=[], seq=[]); add = lambda **k: rec['finds'].append(dict(step=s['name'], **k))
         nm = lambda ids: {B[i].name: round(v, 2) for i, v in sorted(ids.items(), key=lambda kv: -kv[1])[:5]}
         everything = lambda: st.union(*groups.values(), fast, small) if groups or fast or small else set(st)
         for h in job['again']:
@@ -207,16 +211,16 @@ class Sim:
             for h in list(fast):
                 r = self.screw(h, everything())
                 if r['tool'] and not r['way'] and (low or r['tool'] in good):
-                    fast.remove(h); order.append(h); moved = True
+                    fast.remove(h); order.append(h); rec['seq'].append(('s', h)); moved = True
                     rec['screws'].append(dict(id=h, at=r['at'], seat=r['seat'], tool=r['tool'], note=r['note'], blockers=nm(r['blockers']), before=sorted(removed)))
             for h in list(small):                                    # washers, nuts, dowels: along their own axis, once their screw is out
                 ax = c.unit(B[h].rec['axis']); near = [x for x in everything() if x != h and B[x].kind not in ('belt', 'soft')]
                 if any(B[x].kind == 'screw' and np.linalg.norm(np.cross(B[x].V.mean(0) - B[h].V.mean(0), ax)) < 1.0 and abs((B[x].V.mean(0) - B[h].V.mean(0)) @ ax) < 40 for x in fast): continue
                 w = c.find_way([B[h]], [B[x] for x in near], [-ax, ax] + ud, self.r['limits']['part'], budget=250)
-                if w['ok']: small.remove(h); order.append(h); moved = True
+                if w['ok']: small.remove(h); order.append(h); rec['seq'].append(('h', h)); moved = True
             if len(groups) + (1 if st else 0) > 1:
                 def off(gs, r):
-                    ids = set().union(*[groups[g] for g in gs]); rec['parts'].append(dict(ids=sorted(ids), name=self.label(ids), **{k: v for k, v in r.items() if k != 'blocked'}, blocked=self.named(r.get('blocked'))))
+                    ids = set().union(*[groups[g] for g in gs]); rec['parts'].append(dict(ids=sorted(ids), name=self.label(ids), **{k: v for k, v in r.items() if k != 'blocked'}, blocked=self.named(r.get('blocked')))); rec['seq'].append(('p', len(rec['parts']) - 1))
                     order.extend(sorted(groups[g])[0] for g in gs); removed.extend(self.label(groups[g]) for g in gs)
                 bysize = sorted(groups, key=lambda k: sum(np.prod(B[x].hi - B[x].lo) for x in groups[k])); one = None
                 if st and len(groups) > 1:                           # everything the step brings as one unit, built beforehand on the bench
@@ -247,6 +251,10 @@ class Sim:
                 rec['parts'].append(dict(ids=sorted(ids), name=self.label(ids), **{k: v for k, v in r.items() if k != 'blocked'}, blocked=self.named(r.get('blocked'))))
                 if not r['ok']: add(code='belt_blocked' if r.get('belt') else 'part_blocked', part=sorted(ids)[0], blockers=(self.named(r['blocked']) or {}).get('by'), at=(r['blocked'] or {}).get('at'), what='%s cannot get into its place' % self.label(ids))
         rec['order'] = order[::-1]
+        for h in small + fast: rec['seq'].append(('s' if h in fast else 'h', h))                     # a finding already; drawn in its place all the same
+        import asm_play
+        rec['play'], bad = asm_play.make(self, job, rec, s.get('into')); del rec['seq']
+        for n, a, b, d in bad: add(code='play_overlap', part=None if a == 'tool' else a, blockers={B[b].name: d}, what='in the picture %s goes through %s' % ('the tool' if a == 'tool' else B[a].name, B[b].name))
         return rec
 
     def named(self, b): return b and dict(b, by={self.B[k].name: v for k, v in sorted(b['by'].items(), key=lambda kv: -kv[1])[:5]})
@@ -260,9 +268,9 @@ class Sim:
         if not mv:                                                   # a belt alone: off its pulleys along their axis
             mv = [B[i] for i in ids if B[i].kind == 'belt']; belt = True; tol = self.r['limits']['belt']
             if not mv: return dict(ok=True, how='soft')
-        sb = [B[i] for i in rest if B[i].kind not in ('belt', 'soft')]
+        sb = [B[i] for i in rest if B[i].kind not in ('belt', 'soft')]; fits = tol if belt or not why else {b.id: self.tol([b.id])[0] for b in mv}
         k = (frozenset(ids), frozenset(b.id for b in sb), bool(budget)); memo = getattr(self, 'memo', {}); w = memo.get(k)
-        if w is None: w = memo[k] = c.find_way(mv, sb, dirs, tol, budget=0 if belt else budget)
+        if w is None: w = memo[k] = c.find_way(mv, sb, dirs, fits, budget=0 if belt else budget)
         if belt: w['belt'] = True
         if why: w['fit'] = why
         w['tol'] = tol; return w
@@ -314,9 +322,9 @@ def run(plan, V, I, rules, only=None, say=None, cache=None, code='', pool=True):
     base = hashlib.sha256((code + json.dumps([plan.get('fits'), plan.get('joints')], sort_keys=True)).encode()).hexdigest()
     def key(i):
         j = jobs[i] if i >= 0 else {'irons': i, 'static': [b for b in s.B if s.B[b].kind == 'insert' or s.B[b].rec.get('printed', True)], 'groups': [], 'first': [], 'again': []}
-        ids = j['static'] + [x for g in j['groups'] for x in g] + j['first'] + j['again']
+        ids = j['static'] + [x for g in j['groups'] for x in g] + j['first'] + j['again'] + j.get('inserts', [])
         st = plan['steps'][i] if i >= 0 else {}
-        return hashlib.sha256(json.dumps([base, i if i < 0 else st['name'], st.get('into'), j['static'], j['groups'], j['first'], j['again'], [dig[x] for x in ids]]).encode()).hexdigest()[:24]
+        return hashlib.sha256(json.dumps([base, i if i < 0 else st['name'], st.get('into'), j['static'], j['groups'], j['first'], j['again'], j.get('inserts'), [dig[x] for x in ids]]).encode()).hexdigest()[:24]
     allk = {i: key(i) for i in list(range(len(jobs))) + list(range(-8, 0))}; s.keys = set(allk.values())
     todo = [i for i in range(len(jobs)) if not only or match(plan['steps'][i]['name'], only)]
     if not only: todo += range(-8, 0)

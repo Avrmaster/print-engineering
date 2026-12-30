@@ -2,6 +2,22 @@
 
 What each version of the plugin changes. Skills update with the plugin; the tools copied into a project do not. Read the section of a version before you refresh a project with `python3 <plugin>/tools/setup_project.py <dir> --update-tools`, and review `git diff` afterwards.
 
+## 0.14.0 - 2026-12-30
+
+- **The book shows only motion the gate has tried** (`tools/assembly/asm_play.py`): the gate now writes the whole motion of a step (`play` in its results)
+  and tries every pose of it for solids standing in each other: moving parts, what still waits, screws, inserts, turned joints, the tool. What is left is the
+  new finding `play_overlap`, which `built` does not excuse. `viewer.html` draws that motion and nothing of its own. Why: the gate had proved a way for two
+  bearings as one unit, and the picture pushed the second one alone straight through a gear.
+- **Depth of an overlap was measured at corners only**: a block pushed squarely into a wall measured 0 deep. Now over the whole skin and with the exact distance to
+  the triangles. Also closed: a way with turns was tried only at its stops, not between them; the loose fit of one bought part was given to the whole unit it
+  travels in; an open mesh was closed over its pockets. A part that passed before can be `part_blocked` now, and the other way round.
+- **Heat-set inserts are shown everywhere**: they go into each part in the step where it first appears.
+- A screw that is seated already stays seated and is only tightened; a joint that has to be turned for it turns in the picture.
+- One thing moves after another, in the gate's order.
+- A project with its own book: `asm_view.play(rec, plan)` replaces `ways`/`tools`; every mesh in `book3d.json` needs its body id `b`.
+- Tested: 18 unit tests, among them the two known-bad motions; `tests/viewer_poses.mjs` + `tests/viewer_overlaps.py` run the real viewer code and try its poses
+  again. Not checked: how belts and leads bend.
+
 ## 0.13.1 - 2026-12-30
 
 - **Build book pictures turn the right way**: a sideways drag turned the model about a lying axis, because the orbit controls took their axis

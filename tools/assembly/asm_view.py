@@ -1,4 +1,4 @@
-"""What a book draws from the assembly gate: the real way in of every part, the tool on every screw, one line of words about them."""
+"""What a book draws from the assembly gate: the checked motion of a step, the tools, one line of words about them."""
 import json, math, os
 
 
@@ -15,25 +15,12 @@ def dims(rules):
                 l_long=dict(up=k[0], arm=k[1], r=1.45), l_short=dict(up=k[1], arm=k[0], r=1.45))
 
 
-def ways(rec):
-    """{body id: dict(d = straight way out, w = the bends before it, o = when it comes in)}"""
-    out = {}; sc = [q for q in (rec or {}).get('screws', []) if q.get('tool') and not q.get('again')]; ps = [p for p in (rec or {}).get('parts', []) if p.get('ok')]
-    for o, p in enumerate(reversed(ps)):
-        if not p.get('dir'): continue
-        w = dict(d=p['dir'], o=o)
-        if sc and all(p['name'] in (q.get('before') or []) for q in sc): w['l'] = 1      # it covers the screws: it comes after them
-        if p['how'] in ('turn', 'tilt'): w['w'] = dict(p=[[round(x, 3) for x in q] for q in p['path'][:-1]], c=p.get('c', [0, 0, 0]))
-        for i in p['ids']: out.setdefault(i, w)
-    return out
-
-
-def tool_at(rec, seat):
-    """the tool of the screw whose head sits here: dict(k, p = head top, d = where the tool stands, o = order)"""
-    qs = [q for q in (rec or {}).get('screws', []) if q.get('tool') and q.get('seat')]
-    if not qs: return None
-    o, q = min(enumerate(reversed(qs)), key=lambda iq: math.dist(iq[1]['seat'], seat))
-    if math.dist(q['seat'], seat) > 0.3: return None
-    return dict(k=q['tool'], p=q['at'], d=(q['note'] or {}).get('dir') or [0, 0, 1], o=o)
+def play(rec, plan):
+    """the checked motion of a step (asm_play.py) with the joints it turns, for viewer.html"""
+    p = (rec or {}).get('play')
+    if not p: return None
+    used = {e['turn'][0] for e in p['seq'] if e.get('turn')}
+    return dict(p, joints={j['name']: dict(at=j['at'], axis=j['axis'], ids=j['moves']) for j in plan.get('joints', []) if j['name'] in used}) if used else p
 
 
 def words(rec, rules):

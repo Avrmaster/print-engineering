@@ -29,38 +29,24 @@ def data(plan, V, I, recs, dims):
     from asm_core import unit
     B = {b['id']: b for b in plan['bodies']}; order, index, steps = [], {}, []
     chs = list(dict.fromkeys(s.get('ch', '') for s in plan['steps'])); pts = lambda i: V[B[i]['v0']:B[i]['v0'] + B[i]['vn']]
-    held = collections.defaultdict(list)
-    for b in plan['bodies']:
-        if b['kind'] == 'insert' and b.get('host'): held[b['host']].append(b['id'])
     for s in plan['steps']:
-        rec = recs.get(s['name']); ways = asm_view.ways(rec); rows = []; col = COL[chs.index(s.get('ch', '')) % len(COL)]
-        def row(i, style, c, mo=None):
+        play = asm_view.play(recs.get(s['name']), plan); rows = []; col = COL[chs.index(s.get('ch', '')) % len(COL)]
+        def row(i, style, c):
             if i not in index: index[i] = len(order); order.append(i)
-            rows.append([index[i], style, c] + ([mo] if mo else []))
-        slide = {}
-        for i in s['new']:
-            w = ways.get(i); d = unit(w['d']) if w else -unit(s['into']) if s.get('into') else np.array([0., 0, 1]); z = pts(i) @ d; slide[i] = (d, float(np.ptp(z)), w)
-        far = max([25.0] + [L + 10 for _, L, _ in slide.values()])
+            rows.append([index[i], style, c])
         for i in s['old']:
-            if i in slide: continue
-            for k in [i] + held[i]: row(k, 'old', GREY)
-        for i in s['new']:
-            d, _, w = slide[i]; mo = dict(s=[round(float(x) * far, 2) for x in d], **{k: w[k] for k in ('w', 'o', 'l') if w and k in w})
-            b = B[i]; row(i, 'new', KIND.get(b['kind']) or (b.get('color') if not b.get('printed') else None) or col, mo)
-            for k in held[i]: row(k, 'new', KIND['insert'], mo)
-        for i in s['hw']:
-            b = B[i]; a = unit(b['axis']); p = np.asarray(b['pos'], float); tool = asm_view.tool_at(rec, b['pos']) if b['kind'] == 'screw' else None
-            ex = 14.0 if b['kind'] == 'screw' else 9.0; P = (p - a * ex).round(2).tolist()
-            row(i, 'fast', KIND[b['kind']] if b['kind'] in KIND else '#8d949e', dict(m=(a * ex).round(2).tolist(), p=P, a=a.round(4).tolist(), k=b['kind'], s=[0, 0, 0], x=1, **({'t': tool} if tool else {})))
+            if i not in s['new']: row(i, 'old', GREY)
+        for i in s['new']: b = B[i]; row(i, 'new', KIND.get(b['kind']) or (b.get('color') if not b.get('printed') else None) or col)
+        for i in dict.fromkeys(s['hw'] + [h for e in (play or {}).get('seq', []) if e['k'] == 'i' for h in e['ids']]): row(i, 'fast', KIND.get(B[i]['kind'], '#8d949e'))
         v = s.get('view')
         if not v:                                                    # look at the side the parts come from, a little from above
-            d = next(iter(slide.values()))[0] if slide else np.array([0., 0, 1]); v = [round(math.degrees(math.atan2(d[1], d[0]))) + 35 if abs(d[2]) < .9 else -50, 25 if d[2] > -.5 else -25]
-        steps.append(dict(name=s['name'], ch=s.get('ch', ''), view=dict(az=v[0], el=v[1], room=0.17, focus='all' if len(s['old']) < 3 else 'new'), items=rows))
+            d = unit(play['moves'][-1]['s']) if play and play['moves'] else np.array([0., 0, 1]); v = [round(math.degrees(math.atan2(d[1], d[0]))) + 35 if abs(d[2]) < .9 else -50, 25 if d[2] > -.5 else -25]
+        steps.append(dict(name=s['name'], ch=s.get('ch', ''), view=dict(az=v[0], el=v[1], room=0.17, focus='all' if len(s['old']) < 3 else 'new'), items=rows, play=play))
     A = np.vstack([pts(i) for i in order]); org = A.min(0); scale = np.maximum(A.max(0) - org, 1e-6) / 65535.0; blob, table = bytearray(), []
     for i in order:
         b = B[i]; q = (np.round((pts(i) - org) / scale) - 32768).astype('<i2').tobytes(); q += b'\0' * (-len(q) % 4); big = b['vn'] >= 65536
         t = I[b['i0']:b['i0'] + b['in']].astype('<u4' if big else '<u2').tobytes(); t += b'\0' * (-len(t) % 4)
-        table.append(dict(id=i, v=len(blob), nv=b['vn'], i=len(blob) + len(q), ni=b['in'], i32=big)); blob += q + t
+        table.append(dict(id=i, b=i, v=len(blob), nv=b['vn'], i=len(blob) + len(q), ni=b['in'], i32=big)); blob += q + t
     return dict(org=org.tolist(), scale=scale.tolist(), meshes=table, steps=steps, tools=dims), base64.b64encode(bytes(blob)).decode()
 
 

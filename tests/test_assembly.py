@@ -21,7 +21,7 @@ class Outside(unittest.TestCase):
 
 if HERE:
     import numpy as np
-    import asm_gate, asm_plan, asm_sim, asm_view
+    import asm_core, asm_gate, asm_plan, asm_play, asm_sim, asm_view
     RULES = json.load(open(os.path.join(ROOT, 'rules', 'assembly.json'), encoding='utf-8'))
     T3 = trimesh.creation
 
@@ -73,6 +73,44 @@ if HERE:
             w = World(); w.add('base', cut(box([-40, -20, 0], [40, 20, 30]), box([-30, -10, 5], [30, 10, 31]))); w.add('lip', box([-40, -20, 30], [0, 20, 34])); w.add('key', box([-28, -8, 5], [-6, 8, 25]))
             r = w.run([step('a', ['base'], ['lip']), step('b', ['base', 'lip'], ['key'])]); p = [p for s in r[1] for p in s.get('parts', []) if p['ids'] == ['key']][0]
             self.assertTrue(p['ok']); self.assertEqual(p['how'], 'turn')
+
+        def rings(self):                                             # a wheel with a lip under its bore, two bearings from above
+            w = World(); w.add('wheel', cut(box([-30, -30, 0], [30, 30, 14]), cyl(12.1, 4, 15), cyl(9, -1, 5)))
+            for n, z in (('ring 1', 4), ('ring 2', 9)): w.add(n, cut(cyl(12, z, z + 5), cyl(7.5, z - 1, z + 6)))
+            return w
+
+        def test_picture_is_the_checked_motion(self):
+            r = self.rings().run([step('a', ['wheel'], ['ring 1', 'ring 2'])]); self.assertEqual(codes(r), []); m = r[1][-1]['play']['moves']
+            self.assertEqual({x for q in m for x in q['ids']}, {'ring 1', 'ring 2'}); self.assertTrue(all(q['s'][2] > 0 for q in m if 'ring 2' in q['ids']), m)
+
+        def test_picture_through_a_wall_fails(self):                 # the incident (2026-12-30): the gate had put two bearings in together, the picture pushed one straight through the wheel
+            keep = asm_play.Play.solve
+            def through(self):
+                for m in self.moves:
+                    if 'ring 1' in m['ids']: m['d'] = -np.asarray(m['d'], float); self.set(m)
+                return self.overlaps()
+            asm_play.Play.solve = through
+            try: r = self.rings().run([step('a', ['wheel'], ['ring 1', 'ring 2'])])
+            finally: asm_play.Play.solve = keep
+            self.assertEqual(codes(r), ['play_overlap'])
+
+        def test_seated_screw_stays_seated(self):                    # a later step only tightens it
+            r = World().base().run([step('a', ['base'], ['lid'], ['M3x10']), step('b', ['base', 'lid'], [], ['M3x10'])]); self.assertEqual(codes(r), []); p = r[1][-1]['play']
+            self.assertEqual([e.get('g') for e in p['seq'] if e['k'] == 's'], [1]); self.assertEqual(max(map(abs, p['hw']['M3x10']['v'])), 0)
+
+        def test_inserts_are_shown_where_the_part_comes_first(self):
+            w = World(); w.add('base', cut(box([-30, -20, 0], [30, 20, 10]), cyl(2.1, 4, 11))); w.add('ins', cut(cyl(2.1, 5, 10), cyl(1.6, 4, 11)), 'insert', pos=[0, 0, 10], axis=[0, 0, -1], len=5, size=3, host='base')
+            w.add('lid', cut(box([-30, -20, 10], [30, 20, 14]), cyl(1.7, 9, 15))); w.screw('M3x10', (0, 0))
+            r = w.run([step('a', [], ['base']), step('b', ['base'], ['lid'], ['M3x10'])]); p = [s['play'] for s in r[1] if s.get('play')]
+            self.assertEqual([[i for e in q['seq'] if e['k'] == 'i' for i in e['ids']] for q in p], [['ins'], []]); self.assertGreater(p[0]['hw']['ins']['v'][2], 0)
+
+        def test_square_push_into_a_wall_is_deep(self):              # every corner of the common solid lies on both skins: corners alone say 0
+            A, B = [asm_core.Body(dict(id=n, name=n, kind='part'), np.asarray(m.vertices, float), np.asarray(m.faces)) for n, m in (('a', box([-10, -10, -30], [10, 10, 3])), ('b', box([-40, -40, 0], [40, 40, 10])))]
+            self.assertAlmostEqual(asm_core.depth(A.manifold ^ B.manifold, A.dist, B.dist), 3, delta=0.15)
+
+        def test_a_torn_mesh_keeps_its_pocket(self):                 # a hole in the skin must not fill the part
+            m = cut(box([-20, -20, 0], [20, 20, 20]), box([-15, -15, 5], [15, 15, 21])); v = m.volume; k = np.ones(len(m.faces), bool); k[[1, 7]] = False
+            b = asm_core.Body(dict(id='x', name='x', kind='part'), np.asarray(m.vertices, float), np.asarray(m.faces)[k]); self.assertAlmostEqual(b.manifold.volume() / v, 1, delta=0.03)
 
         def test_forgotten(self):
             self.assertEqual(codes(World().base().run([step('a', ['base'], ['lid'])])), ['hardware_in_no_step'])

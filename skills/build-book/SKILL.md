@@ -31,8 +31,8 @@ gate 1 has an open finding, or judged another plan or model than the current one
 5. Look at the pictures. The gate proves a step is possible, not that the text is right.
 
 A project with a book of its own (its own pictures, texts) keeps it: write the plan (`format` 1, see `asm_plan.make`) from the
-same source as the pictures, name it in `gate/settings.json` `"assembly": {"plan", "refresh"}`, take the ways and tools with
-`asm_view.py`, the player from `viewer.html`, and call `asm_gate.verdict()` before writing the page.
+same source as the pictures, name it in `gate/settings.json` `"assembly": {"plan", "refresh"}`, take the checked motion with
+`asm_view.play()`, the player from `viewer.html`, and call `asm_gate.verdict()` before writing the page.
 
 ## What is simulated
 
@@ -51,6 +51,7 @@ assumptions until the owner measured theirs: `gate/settings.json` `"assembly": {
 
 | Code | Means | Fix, in this order |
 |---|---|---|
+| `play_overlap` | in the picture something goes through something: a bug of the motion, or a way the gate let through | never accept it; look at the two parts, then `asm_play.py` |
 | `part_blocked` | the part has no way in | an earlier step; a unit on the bench; then the model |
 | `screw_blocked`, `tool_none` | the screw or every tool runs into something | an earlier step; the bench; turn the screw round; then the model |
 | `tool_l_key`, `tool_ball`, `tool_hand` | it goes, but not with the power driver | an earlier step, the bench; else a named exception |

@@ -21,7 +21,8 @@ import fnmatch, hashlib, json, os, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); PLUGIN = os.path.dirname(os.path.dirname(HERE))
 NEED = 'trimesh,scipy,networkx,numpy,numba,manifold3d'
 TOOL = {'hand': 'tool_hand', 'hand_ball': 'tool_ball', 'l_long': 'tool_l_key', 'l_short': 'tool_l_key'}
-FIX = {'part_blocked': 'put the part in before what blocks it (move the step), or build it into a unit on the bench; else open the model on its way in',
+FIX = {'play_overlap': 'the drawn motion is wrong, not the order: a bug of asm_play.py, or a way the gate let through',
+       'part_blocked': 'put the part in before what blocks it (move the step), or build it into a unit on the bench; else open the model on its way in',
        'screw_blocked': 'an earlier step for this screw, or free the room behind its head', 'tool_none': 'an earlier step for this screw, or free the room over its head, or turn the screw round',
        'tool_l_key': 'an earlier step (on the bench) usually frees the head; else accept it by name', 'tool_ball': 'an earlier step usually frees the head; else accept it by name', 'tool_hand': 'a slimmer bit, an earlier step; else accept it by name'}
 
@@ -70,7 +71,7 @@ def check(root, only, gate, as_json=False, export=False):
     if os.path.exists(cp):
         try: cache = {s['key']: s for s in json.load(open(cp, encoding='utf-8'))['steps']}
         except (ValueError, KeyError): pass
-    code = hashlib.sha256(b''.join(open(os.path.join(HERE, f), 'rb').read() for f in ('asm_core.py', 'asm_sim.py'))).hexdigest() + json.dumps(rules, sort_keys=True)
+    code = hashlib.sha256(b''.join(open(os.path.join(HERE, f), 'rb').read() for f in ('asm_core.py', 'asm_sim.py', 'asm_play.py'))).hexdigest() + json.dumps(rules, sort_keys=True)
     say = None if as_json else lambda r: r['step'] and (r['finds'] or r['secs'] > 15) and print('  %s: %d finding(s), %.0f s' % (r['step'], len(r['finds']), r['secs']), flush=True)
     sim, steps, book, fresh = asm_sim.run(plan, V, I, rules, only or None, say, cache, code)
     name = {b['id']: b['name'] for b in plan['bodies']}
@@ -84,7 +85,7 @@ def check(root, only, gate, as_json=False, export=False):
         f['name'] = name.get(f['part'], f['part']); f['title'] = title.get(f['step'], '')
         host = next((b.get('host') for b in plan['bodies'] if b['id'] == f['part']), None) if f['code'] == 'iron_blocked' else None
         a = next((i for i, a in enumerate(mine.get('accept') or []) if g(f['step'] or '-', a.get('steps', ['*'])) and (g(f['name'], a.get('parts', ['*'])) or g(name.get(host), a.get('parts', ['*']))) and f['code'] in a['codes']), None)
-        b = next((b for b in mine.get('built') or [] if g(f['step'] or '-', b.get('steps', [])) or g(name.get(host), b.get('parts', []))), None)
+        b = None if f['code'] == 'play_overlap' else next((b for b in mine.get('built') or [] if g(f['step'] or '-', b.get('steps', [])) or g(name.get(host), b.get('parts', []))), None)
         if a is not None: used.add(a); accepted.append(dict(f, why=mine['accept'][a]['why']))
         elif b: built.append(dict(f, why=b['why']))
         else: fail.append(f)
